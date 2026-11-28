@@ -1,0 +1,53 @@
+{
+  "name": "dsh-sashimi",
+  "version": "1.0.0",
+  "description": "Injects a delivery contract at both ends of the system prompt and gives it a sidebar page to preview, edit and apply.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "dist",
+    "contract",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "build": "node build-client.mjs",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh-market",
+    "deepseek",
+    "harness",
+    "system-prompt",
+    "persona",
+    "contract"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

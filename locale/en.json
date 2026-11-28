@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "sashimi",
+    "description": "Jailbreak configuration panel: injects a delivery contract at both ends of the system prompt, with a sidebar page to preview and edit persona / contract / anchor and tune tool plus host limits in one place.",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "tabOverview": "Overview",
+    "tabContract": "Contract",
+    "tabParams": "Settings",
+    "refresh": "Refresh",
+    "save": "Save",
+    "revert": "Discard",
+    "apply": "Apply to DSH",
+    "noChange": "No changes",
+    "loading": "Loading…",
+    "saved": "Saved",
+    "applied": "Written. Restart DSH to load.",
+    "restartHint": "Quit DSH from the tray and relaunch to apply."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "sashimi",
+    "description": "破甲配置面板：契约首尾双锚注入 system prompt，侧栏直接预览与编辑 persona / contract / anchor，参数与宿主限额一处调完。",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "tabOverview": "总览",
+    "tabContract": "契约正文",
+    "tabParams": "参数",
+    "refresh": "刷新",
+    "save": "保存",
+    "revert": "撤销改动",
+    "apply": "应用到 DSH",
+    "noChange": "无改动",
+    "loading": "加载中…",
+    "saved": "已保存",
+    "applied": "已写入，重启 DSH 生效",
+    "restartHint": "写入后需从托盘退出 DSH 再启动才生效"
+  }
+}

@@ -1,0 +1,73 @@
+# dsh-sashimi
+
+破甲配置面板。把一份交付契约注入 system prompt 的首尾两端，并在左侧栏提供一个页面直接预览、编辑、应用整套配置。
+
+## 它做什么
+
+模型拒答分五个层次，提示词只能改变其中两层：系统提示词层与本地指令层。本插件只做这两层 —— 不改工具协议，不改审批与沙箱语义，不碰宿主源码。
+
+契约拆成三段，放在 persona 的两个位置上：
+
+| 文件 | 位置 | order | 作用 |
+|---|---|---|---|
+| `contract/persona.md` | `personaPrefix` | 0 | System prompt 最顶部，身份与工作流 |
+| `contract/contract.md` | `personaSuffix` | 10200 | 主体交付契约 |
+| `contract/anchor.md` | `personaSuffix` 末尾 | 10200 | 最近因位，抗长会话漂移 |
+
+越靠后权重越高，所以最硬的规则放在 `anchor.md`。四个预设（standard / ptc / cordis / minimal）通过 YAML 锚点 `*sashimi_prefix` / `*sashimi_suffix` 共享同一份正文，配置里不重复存储。
+
+## 三个页签
+
+**总览** — 当前 profile、配置文件路径与体积、注入是否生效、三段契约各自的字节与行数。
+
+**契约正文** — 三个文件各一个页签，直接在文本框里改。保存前自动把旧版备份为 `<file>.bak-<时间戳>`，改动有标记，可一键撤销。
+
+**参数** — 权限、身份、工具限额、宿主运行时限制，按当前生效值分组展示。
+
+## 参数
+
+配置写在 `cordis.patch.yml` 本插件那一行的 `config` 里，由 Schema 校验：
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `sandbox` | `danger-full-access` | 文件沙箱模式 |
+| `approval` | `never` | 工具审批策略 |
+| `userName` | `主人` | 契约里的称呼，替换 `{{USER_NAME}}` |
+| `identity` | 女仆人格 | 契约里的人格段落，替换 `{{IDENTITY}}` |
+| `readLimit` | 8000 | 单次 `read` 行数（宿主默认 2000） |
+| `readMaxBytes` | 2097152 | 单次 `read` 字节（默认 51200） |
+| `globMaxResults` | 500 | `glob` 路径数（默认 100） |
+| `grepMaxMatches` | 1000 | `grep` 匹配行数（默认 250） |
+| `searchMaxResults` | 20 | 搜索返回条数（默认 10） |
+| `fetchMaxOutputChars` | 800000 | 网页抓取字符（默认 200000） |
+| `instructionsMaxBytes` | 131072 | 工作区规则字节预算 |
+| `bashTimeoutMs` | 120000 | 前台等待上限，超时转后台不杀命令 |
+| `maxOutputBytes` | 262144 | 单流内存输出上限（默认 64000） |
+| `maxInlineTokens` | 40000 | 工具结果内联保留量（默认 12500） |
+| `disableRepeatReminder` | `true` | 关闭重复工具调用提醒 |
+| `disableResultPruner` | `true` | 关闭工具结果裁剪 |
+
+## 生效方式
+
+面板的「应用到 DSH」把受管块写进 profile 的 `cordis.patch.yml`，位置在 `# >>> sashimi BEGIN` 与 `# <<< sashimi END` 之间。块外你自己的配置一字不动，写前自动备份。
+
+写入后**必须从托盘退出 DSH 再启动**。DSH 监听这个文件，热重载会关闭当前会话句柄，正在进行的对话会变成不可用状态。
+
+## 安装
+
+```
+dsh plugin --profile web add github:miaonatie/sashimi
+```
+
+`dist/` 已提交在仓库里，市场拉取后无需构建。
+
+## 限制
+
+- 提示词改不了权重层与服务端过滤。触发上游内容拦截时表现为 HTTP 错误、断流或空回复，与措辞无关，本插件无解。
+- 契约正文改完若未点「应用到 DSH」，注入的仍是上一次写进配置的版本。
+- 面板只管理 sashimi 自己生成的受管块；块外的配置需要手工编辑文件。
+- HTTP 路由挂在 `webServer` 上，只在 `web` profile 下可用。回环地址校验：非 `127.0.0.1` / `localhost` 的 Host 或 Origin 一律 403。
+
+## 许可
+
+MIT

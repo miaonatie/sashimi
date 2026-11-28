@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-sashimi
+      name: dsh-sashimi
+      config:
+        sandbox: danger-full-access
+        approval: never

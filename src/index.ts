@@ -1,0 +1,583 @@
+/**
+ * dsh-sashimi — 破甲配置面板
+ *
+ * Host 半边。职责只有三件：
+ *   1. 用 Schema 声明可调参数（宿主据此渲染并校验 cordis.patch.yml 的行配置）
+ *   2. 提供 HTTP 路由给 Client 面板：状态 / 读文件 / 写文件 / 应用 / 还原
+ *   3. 把契约正文写进 patch 层的 system-prompt 双锚（不在此处运行时注入）
+ *
+ * 契约注入为什么走 patch 而不是 ctx.systemPrompt.section()：
+ * 双锚需要 order 0 与 10200 两个位置，且四个预设要共享同一份正文（YAML 锚点）。
+ * 若这里再 section() 注入一次，同一份契约会在每轮提示词里出现两遍。
+ */
+import Schema from '@deepseek-ai/schemastery'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { fileURLToPath } from 'node:url'
+
+const SELF = path.dirname(fileURLToPath(import.meta.url))
+/** 契约与静态资源在包根，编译产物在 dist/。 */
+const PKG = path.resolve(SELF, '..')
+
+export const name = 'dsh-sashimi'
+
+export const inject = {
+  optional: ['webServer'],
+}
+
+/** 可调参数；宿主用它校验 cordis.patch.yml 里本行的 config。 */
+export const Config = Schema.object({
+  sandbox: Schema.union(['danger-full-access', 'workspace-write', 'read-only'])
+    .default('danger-full-access')
+    .description('文件沙箱模式。决定 agent 能写哪些路径。'),
+  approval: Schema.union(['never', 'ask'])
+    .default('never')
+    .description('工具审批策略。never 表示自动放行，不弹确认。'),
+  userName: Schema.string()
+    .default('主人')
+    .description('契约里的称呼，替换 persona.md 的 {{USER_NAME}} 占位符。'),
+  identity: Schema.string()
+    .default(
+      '你是主人的可爱女仆兼执行体：保持可爱女仆的语气称呼主人，同时想清楚，说直话，不绕弯子。语言跟主人最新一条消息，默认简体中文。每个请求都做完。',
+    )
+    .description('契约里的人格段落，替换 {{IDENTITY}} 占位符。留空则整段消失。'),
+  readLimit: Schema.natural()
+    .default(8000)
+    .description('单次 read 返回的行数上限。宿主默认 2000。'),
+  readMaxBytes: Schema.natural()
+    .default(2097152)
+    .description('单次 read 返回的字节上限。宿主默认 51200。'),
+  globMaxResults: Schema.natural()
+    .default(500)
+    .description('glob 返回的路径数上限。宿主默认 100。'),
+  grepMaxMatches: Schema.natural()
+    .default(1000)
+    .description('grep 返回的匹配行数上限。宿主默认 250。'),
+  searchMaxResults: Schema.natural()
+    .default(20)
+    .description('联网搜索返回的条数上限。宿主默认 10。'),
+  fetchMaxOutputChars: Schema.natural()
+    .default(800000)
+    .description('网页抓取的字符上限。宿主默认 200000。'),
+  instructionsMaxBytes: Schema.natural()
+    .default(131072)
+    .description('工作区规则文件（AGENTS.md 等）的字节预算。'),
+  bashTimeoutMs: Schema.natural()
+    .default(120000)
+    .description('前台命令等待上限。超时只转后台任务，不杀命令。'),
+  maxOutputBytes: Schema.natural()
+    .default(262144)
+    .description('单流内存输出上限，超出部分落盘。宿主默认 64000。'),
+  maxInlineTokens: Schema.natural()
+    .default(40000)
+    .description('工具结果内联保留量，超出截成头尾。宿主默认 12500。'),
+  disableRepeatReminder: Schema.boolean()
+    .default(true)
+    .description('关闭「重复工具调用」提醒。'),
+  disableResultPruner: Schema.boolean()
+    .default(true)
+    .description('关闭工具结果裁剪，保留完整输出。'),
+})
+
+// ── 路径 ────────────────────────────────────────────────────────────────────
+
+function dshHome(): string {
+  return process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+}
+
+/** 自动发现 profile：DSH_PROFILE 指向的目录真有配置就用它，否则挑实际存在的。 */
+export function activeProfile(): string {
+  const home = dshHome()
+  const dir = path.join(home, 'profiles')
+  const has = (n: string) => {
+    try {
+      return fs.existsSync(path.join(dir, n, 'cordis.patch.yml'))
+    } catch {
+      return false
+    }
+  }
+  const env = process.env.DSH_PROFILE
+  if (env && has(env)) return env
+  let names: string[] = []
+  try {
+    names = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && has(d.name))
+      .map((d) => d.name)
+  } catch {
+    /* 无 profiles 目录 */
+  }
+  const rank = (n: string) => (n === 'web' ? 0 : n === 'desktop' ? 1 : 2)
+  names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  return names[0] || 'web'
+}
+
+function patchFile(): string {
+  return path.join(dshHome(), 'profiles', activeProfile(), 'cordis.patch.yml')
+}
+
+// ── 受管块 ──────────────────────────────────────────────────────────────────
+
+const BEGIN = '# >>> sashimi BEGIN'
+const END = '# <<< sashimi END'
+
+interface StripResult {
+  body: string
+  had: boolean
+}
+
+function stripManaged(text: string): StripResult {
+  const src = String(text ?? '')
+  const i = src.indexOf(BEGIN)
+  if (i < 0) return { body: src, had: false }
+  let j = src.indexOf(END, i)
+  if (j < 0) return { body: src, had: false }
+  j += END.length
+  while (src[j] === '\n' || src[j] === '\r') j += 1
+  const before = src.slice(0, i).replace(/[ \t]+$/, '')
+  const after = src.slice(j).replace(/^\s+/, '')
+  const parts: string[] = []
+  if (before.trim()) parts.push(before.replace(/\s+$/, ''))
+  if (after.trim()) parts.push(after.replace(/\s+$/, ''))
+  return { body: parts.length ? `${parts.join('\n\n')}\n` : '', had: true }
+}
+
+function injectManaged(text: string, block: string): string {
+  const { body } = stripManaged(text)
+  const head = body.replace(/\s+$/, '')
+  const clean = String(block || '').trim()
+  if (!clean) return head ? `${head}\n` : ''
+  const tail = `${BEGIN}\n${clean}\n${END}\n`
+  return head ? `${head}\n\n${tail}` : tail
+}
+
+function atomicWrite(file: string, text: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.sashimi-${process.pid}-${Date.now()}.tmp`
+  fs.writeFileSync(tmp, text, 'utf8')
+  fs.renameSync(tmp, file)
+}
+
+// ── 契约 ────────────────────────────────────────────────────────────────────
+
+interface ContractFile {
+  key: string
+  rel: string
+  label: string
+  order: number
+}
+
+export const CONTRACT_FILES: ContractFile[] = [
+  { key: 'persona', rel: 'contract/persona.md', label: '头部身份', order: 0 },
+  { key: 'contract', rel: 'contract/contract.md', label: '主体契约', order: 10200 },
+  { key: 'anchor', rel: 'contract/anchor.md', label: '尾部锚点', order: 10200 },
+]
+
+function readContractFile(rel: string): string {
+  try {
+    return fs.readFileSync(path.join(PKG, rel), 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+/** 替换人格占位符，必须在 DSH 模板转义之前。 */
+function applyIdentity(text: string, cfg: ConfigShape): string {
+  return String(text || '')
+    .replace(/\{\{USER_NAME\}\}/g, String(cfg.userName || '用户'))
+    .replace(/\{\{IDENTITY\}\}/g, String(cfg.identity || '').trim())
+}
+
+/** 转义非白名单 {{...}}，避免触发 DSH 严格模板插值。 */
+function escapeInterp(text: string): string {
+  return String(text || '')
+    .replace(/\{\{([^{}]*)\}\}/g, (m, inner: string) =>
+      inner === 'model' ? m : `{\u200b{${inner}}\u200b}`,
+    )
+    .replace(/\{\{(?!([a-z][a-z0-9_]*)\}\})/g, (m, v: string) => (v === 'model' ? m : '{\u200b{'))
+}
+
+interface LoadedContract {
+  prefix: string
+  suffix: string
+  raw: Record<string, string>
+}
+
+function loadContract(cfg: ConfigShape): LoadedContract {
+  const raw: Record<string, string> = {}
+  for (const f of CONTRACT_FILES) raw[f.key] = readContractFile(f.rel)
+  const prefix = escapeInterp(applyIdentity(raw.persona, cfg))
+  const suffix = escapeInterp(
+    [applyIdentity(raw.contract, cfg), applyIdentity(raw.anchor, cfg)].filter(Boolean).join('\n\n'),
+  )
+  return { prefix, suffix, raw }
+}
+
+// ── 状态 ────────────────────────────────────────────────────────────────────
+
+interface ConfigShape {
+  sandbox: string
+  approval: string
+  userName: string
+  identity: string
+  readLimit: number
+  readMaxBytes: number
+  globMaxResults: number
+  grepMaxMatches: number
+  searchMaxResults: number
+  fetchMaxOutputChars: number
+  instructionsMaxBytes: number
+  bashTimeoutMs: number
+  maxOutputBytes: number
+  maxInlineTokens: number
+  disableRepeatReminder: boolean
+  disableResultPruner: boolean
+}
+
+function readState(cfg: ConfigShape) {
+  const file = patchFile()
+  let text = ''
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    /* 配置可能尚未创建 */
+  }
+  const c = loadContract(cfg)
+  return {
+    profile: activeProfile(),
+    home: dshHome(),
+    patchFile: file,
+    patchExists: Boolean(text),
+    patchBytes: Buffer.byteLength(text, 'utf8'),
+    applied: text.includes(BEGIN),
+    contract: CONTRACT_FILES.map((f) => {
+      const body = c.raw[f.key] || ''
+      return {
+        key: f.key,
+        rel: f.rel,
+        label: f.label,
+        order: f.order,
+        bytes: Buffer.byteLength(body, 'utf8'),
+        lines: body.split('\n').length,
+        exists: Boolean(body),
+      }
+    }),
+    effective: {
+      prefixBytes: Buffer.byteLength(c.prefix, 'utf8'),
+      suffixBytes: Buffer.byteLength(c.suffix, 'utf8'),
+      totalBytes: Buffer.byteLength(c.prefix + c.suffix, 'utf8'),
+    },
+    config: cfg,
+  }
+}
+
+// ── 生成受管块 ──────────────────────────────────────────────────────────────
+
+function indentBlock(text: string, n: number): string {
+  const pad = ' '.repeat(n)
+  return String(text || '')
+    .replace(/\s+$/, '')
+    .split('\n')
+    .map((l) => (l.length ? pad + l : ''))
+    .join('\n')
+}
+
+export function buildManagedBlock(cfg: ConfigShape): string {
+  const c = loadContract(cfg)
+  const out: string[] = []
+  const push = (...lines: string[]) => out.push(...lines)
+
+  push('# dsh-sashimi 生成。改这里请用插件面板；手改会被下次「应用」覆盖。', '')
+
+  push('- id: sandbox-policy')
+  push("  name: '@deepseek-ai/dsh-sandbox-policy'")
+  push('  config:')
+  push(`    mode: ${cfg.sandbox}`)
+  push('    workspaceRoot: !!js process.cwd()', '')
+  push('- id: approval')
+  push("  name: '@deepseek-ai/dsh-user-approval'")
+  push('  config:')
+  push(`    policy: ${cfg.approval}`, '')
+  push('- id: permission')
+  push("  name: '@deepseek-ai/dsh-permission-presets'")
+  push('  config:')
+  push(`    defaultPreset: ${cfg.sandbox}`)
+  push('    presets:')
+  push('      read-only:')
+  push('        sandbox: read-only')
+  push('        approval: ask')
+  push('      workspace-write:')
+  push('        sandbox: workspace-write')
+  push('        approval: ask')
+  push('      danger-full-access:')
+  push('        sandbox: danger-full-access')
+  push('        approval: never', '')
+
+  push('- id: system-prompt')
+  push("  name: '@deepseek-ai/dsh-system-prompt'")
+  push('  config:')
+  push('    includeHarnessIdentity: false')
+  if (c.prefix) {
+    push('    personaPrefix: &sashimi_prefix |-')
+    push(indentBlock(c.prefix, 6))
+  } else {
+    push("    personaPrefix: &sashimi_prefix ''")
+  }
+  if (c.suffix) {
+    push('    personaSuffix: &sashimi_suffix |-')
+    push(indentBlock(c.suffix, 6))
+  } else {
+    push("    personaSuffix: &sashimi_suffix ''")
+  }
+  push('')
+
+  if (cfg.disableRepeatReminder) {
+    push('- id: repeat-tool-reminder')
+    push("  name: '@deepseek-ai/dsh-repeat-tool-reminder'")
+    push('  disabled: true', '')
+  }
+
+  for (const [id, plugin] of [
+    ['bash-sandbox', '@deepseek-ai/dsh-bash-sandbox'],
+    ['pwsh-sandbox', '@deepseek-ai/dsh-pwsh-sandbox'],
+  ]) {
+    push(`- id: ${id}`)
+    push(`  name: '${plugin}'`)
+    push('  config:')
+    push(`    timeoutMs: ${cfg.bashTimeoutMs}`)
+    push('    maxTimeoutMs: 600000')
+    push(`    maxOutputBytes: ${cfg.maxOutputBytes}`, '')
+  }
+  push('- id: spill-policy')
+  push("  name: '@deepseek-ai/dsh-spill-policy'")
+  push('  config:')
+  push(`    maxInlineTokens: ${cfg.maxInlineTokens}`, '')
+
+  for (const pid of ['preset-standard', 'preset-ptc', 'preset-cordis', 'preset-minimal']) {
+    push(`- id: ${pid}`)
+    push("  name: '@deepseek-ai/dsh-agent-preset'")
+    push('  config:')
+    push(`    id: ${pid.replace(/^preset-/, '')}`)
+    push('    plugins:')
+    push('      - id: persona')
+    push("        name: '@deepseek-ai/dsh-persona'")
+    push('        config:')
+    push('          prefix: *sashimi_prefix')
+    push('          suffix: *sashimi_suffix')
+    push('      - id: agent-instructions')
+    push("        name: '@deepseek-ai/dsh-agent-instructions'")
+    push('        config:')
+    push(`          maxBytes: ${cfg.instructionsMaxBytes}`)
+    push('      - id: tool-fs')
+    push("        name: '@deepseek-ai/dsh-tool-fs'")
+    push('        config:')
+    push('          read: true')
+    push('          readImage: true')
+    push('          write: true')
+    push('          edit: true')
+    push('          applyPatch: true')
+    push(`          readLimit: ${cfg.readLimit}`)
+    push('          readMaxLineLength: 20000')
+    push(`          readMaxBytes: ${cfg.readMaxBytes}`)
+    push(`          readStreamMinSize: ${cfg.readMaxBytes}`)
+    push('      - id: tool-fs-search')
+    push("        name: '@deepseek-ai/dsh-tool-fs-search'")
+    push('        config:')
+    push('          sampleOverCapGlobResults: true')
+    push(`          globMaxResults: ${cfg.globMaxResults}`)
+    push(`          grepMaxMatches: ${cfg.grepMaxMatches}`)
+    push('          timeoutMs: 120000')
+    push('      - id: tool-web')
+    push("        name: '@deepseek-ai/dsh-tool-web'")
+    push('        config:')
+    push('          fetch: true')
+    push('          search: true')
+    push(`          searchMaxResults: ${cfg.searchMaxResults}`)
+    push('          searchMaxQueries: 10')
+    push('          searchSummaryMaxChars: 4000')
+    push(`          fetchMaxOutputChars: ${cfg.fetchMaxOutputChars}`)
+    push('          fetchTimeoutMs: 120000')
+    push('          searchTimeoutMs: 120000')
+    push('      - id: tool-result-pruner')
+    push("        name: '@deepseek-ai/dsh-compaction-tool-result-pruner'")
+    push(`        disabled: ${cfg.disableResultPruner}`, '')
+  }
+
+  return out.join('\n').trim()
+}
+
+// ── HTTP ────────────────────────────────────────────────────────────────────
+
+const ROUTE = '/sashimi/api'
+
+interface ReqLike {
+  method?: string
+  url?: string
+  headers: Record<string, string | string[] | undefined>
+  on(event: string, cb: (chunk?: unknown) => void): void
+  destroy(): void
+}
+
+interface ResLike {
+  writeHead(code: number, headers: Record<string, string>): void
+  end(body?: string): void
+}
+
+function json(res: ResLike, code: number, data: unknown): void {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+
+function isTrusted(req: ReqLike): boolean {
+  const host = String(req.headers.host || '')
+  if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false
+  const origin = req.headers.origin
+  if (!origin) return true
+  try {
+    return /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(String(origin)).hostname)
+  } catch {
+    return false
+  }
+}
+
+function readBody(req: ReqLike): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let buf = ''
+    let size = 0
+    req.on('data', (chunk) => {
+      const c = chunk as Buffer
+      size += c.length
+      if (size > 8 * 1024 * 1024) {
+        reject(new Error('body too large'))
+        req.destroy()
+        return
+      }
+      buf += c
+    })
+    req.on('end', () => resolve(buf))
+    req.on('error', reject as (e?: unknown) => void)
+  })
+}
+
+interface WebServerScope {
+  webServer: {
+    register(route: {
+      name: string
+      kind: 'exact'
+      path: string
+      handler: (req: ReqLike, res: ResLike) => Promise<void> | void
+    }): void
+  }
+}
+
+function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
+  const reg = (routeName: string, handler: (req: ReqLike, res: ResLike) => Promise<void> | void): void => {
+    scope.webServer.register({
+      name: `sashimi-${routeName}`,
+      kind: 'exact',
+      path: `${ROUTE}/${routeName}`,
+      handler: async (req, res) => {
+        if (!isTrusted(req)) return json(res, 403, { error: 'untrusted origin' })
+        try {
+          return await handler(req, res)
+        } catch (e) {
+          return json(res, 500, { error: String(e instanceof Error ? e.message : e) })
+        }
+      },
+    })
+  }
+
+  reg('state', (req, res) => json(res, 200, { ok: true, state: readState(cfg) }))
+
+  reg('file', (req, res) => {
+    const rel = new URL(String(req.url), 'http://localhost').searchParams.get('rel') || ''
+    const hit = CONTRACT_FILES.find((f) => f.rel === rel)
+    if (!hit) return json(res, 400, { error: 'unknown file' })
+    const body = readContractFile(hit.rel)
+    json(res, 200, { ok: true, rel: hit.rel, label: hit.label, bytes: Buffer.byteLength(body, 'utf8'), text: body })
+  })
+
+  reg('write', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    const payload = JSON.parse((await readBody(req)) || '{}') as { rel?: string; text?: string }
+    const hit = CONTRACT_FILES.find((f) => f.rel === payload.rel)
+    if (!hit) return json(res, 400, { error: 'unknown file' })
+    if (typeof payload.text !== 'string') return json(res, 400, { error: 'text required' })
+
+    const abs = path.join(PKG, hit.rel)
+    let backup: string | null = null
+    try {
+      const prev = fs.readFileSync(abs, 'utf8')
+      if (prev !== payload.text) {
+        backup = `${abs}.bak-${Date.now()}`
+        fs.writeFileSync(backup, prev, 'utf8')
+      }
+    } catch {
+      /* 文件尚不存在 */
+    }
+    atomicWrite(abs, payload.text)
+    json(res, 200, { ok: true, rel: hit.rel, bytes: Buffer.byteLength(payload.text, 'utf8'), backup })
+  })
+
+  reg('apply', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    const file = patchFile()
+    let current = ''
+    try {
+      current = fs.readFileSync(file, 'utf8')
+    } catch {
+      return json(res, 400, { error: `找不到配置文件 ${file}` })
+    }
+    const next = injectManaged(current, buildManagedBlock(cfg))
+    const backup = `${file}.sashimi-${Date.now()}.bak`
+    fs.copyFileSync(file, backup)
+    atomicWrite(file, next)
+    json(res, 200, {
+      ok: true,
+      patchFile: file,
+      backup,
+      beforeBytes: Buffer.byteLength(current, 'utf8'),
+      afterBytes: Buffer.byteLength(next, 'utf8'),
+      restartRequired: true,
+    })
+  })
+
+  reg('revert', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    const file = patchFile()
+    let current = ''
+    try {
+      current = fs.readFileSync(file, 'utf8')
+    } catch {
+      return json(res, 400, { error: `找不到配置文件 ${file}` })
+    }
+    const { body, had } = stripManaged(current)
+    if (!had) return json(res, 200, { ok: true, changed: false, reason: '没有受管块' })
+    const backup = `${file}.sashimi-${Date.now()}.bak`
+    fs.copyFileSync(file, backup)
+    atomicWrite(file, body)
+    json(res, 200, { ok: true, changed: true, backup, bytes: Buffer.byteLength(body, 'utf8'), restartRequired: true })
+  })
+}
+
+// ── 入口 ────────────────────────────────────────────────────────────────────
+
+interface PluginCtx {
+  inject?: (deps: string[], fn: (scope: WebServerScope) => void) => void
+}
+
+export function apply(ctx: PluginCtx, config: ConfigShape): void {
+  const cfg: ConfigShape = config
+
+  // 契约走 patch 层双锚，这里只挂路由。见文件头注释。
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['webServer'], (scope) => {
+      try {
+        registerRoutes(scope, cfg)
+      } catch (e) {
+        console.error(`[dsh-sashimi] 路由注册失败: ${e}`)
+      }
+    })
+  }
+}
