@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "sashimi",
-    "description": "破甲配置面板：把交付契约注入 system prompt 首尾两端，侧栏直接预览与编辑 persona / contract / anchor，参数与宿主限额在一处调完。",
+    "description": "把交付契约注入 system prompt 的首尾两端，侧栏直接预览与编辑三个契约文件，参数与运行时限额在一处调完。",
     "detail": "docs/DETAIL.md"
   },
   "ui": {

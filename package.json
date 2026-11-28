@@ -8,7 +8,8 @@
     ".": "./dist/index.js",
     "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./assets/*": "./assets/*"
   },
   "files": [
     "dist",
@@ -16,6 +17,7 @@
     "locale",
     "docs",
     "icon.svg",
+    "assets",
     "cordis.patch.yml"
   ],
   "scripts": {

@@ -1,5 +1,5 @@
 /**
- * dsh-sashimi — 破甲配置面板
+ * dsh-sashimi — contract panel
  *
  * Host 半边。职责只有三件：
  *   1. 用 Schema 声明可调参数（宿主据此渲染并校验 cordis.patch.yml 的行配置）

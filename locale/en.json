@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "sashimi",
-    "description": "Jailbreak configuration panel: injects a delivery contract at both ends of the system prompt, with a sidebar page to preview and edit persona / contract / anchor, and tune tool plus host limits in one place.",
+    "description": "Injects a delivery contract at both ends of the system prompt, with a sidebar page to preview and edit the three contract files and tune every tool and runtime limit.",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
