@@ -2,13 +2,17 @@
  * dsh-sashimi · Client 半边
  *
  * 手写 lazy-CJS bundle：宿主用 window.__ModuleLoader__.load 装载，
- * factory 返回 cordis 插件（inject + apply）。
+ * factory 返回 cordis 插件（inject + apply）。不经 tsc。
  *
- * 不经 tsc：这个文件是浏览器产物，不能含 import/export 语法。
- * 构建脚本 build-client.mjs 只做一次语法检查后原样拷进 dist/。
- *
- * 三个页签：总览 / 契约正文 / 参数。
- * 样式只走宿主 --dsw-alias-* token，明暗主题自动跟随。
+ * ── 配色纪律（暗色主题踩过的坑）──────────────────────────────────────
+ * 宿主的 state-*-secondary 在明暗两套里都不变（都是亮色），
+ * 拿它当背景再配 label-primary 就是白字压亮底，暗色下根本看不清。
+ * 正确用法：
+ *   底色   state-*-tertiary   （明色下浅、暗色下深，跟着主题翻转）
+ *   文字   state-*-primary    （明色下深、暗色下亮）
+ *   边框   border-l2 / separator-primary
+ *   正文   label-primary / label-secondary / label-tertiary
+ * 所有有文字的容器都只在这几个组合里选，不自己发明。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-sashimi',
@@ -18,158 +22,1024 @@ window.__ModuleLoader__.load({
     var useState = React.useState
     var useEffect = React.useEffect
     var useCallback = React.useCallback
+    var useMemo = React.useMemo
 
     var API = '/sashimi/api'
     var PANEL_ID = 'sashimi'
+    var LANG_KEY = 'sashimi:lang'
 
-    function api(name, init) {
-      return fetch(API + '/' + name, init).then(function (r) {
-        return r.json().then(function (j) {
-          if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status)
-          return j
-        })
-      })
+    // ── 文案 ──────────────────────────────────────────────────────────────
+    var T = {
+      en: {
+        tagline: 'Delivery contract at both ends · every limit in one place',
+        loading: 'Reading configuration…',
+        retry: 'Retry',
+        refresh: 'Refresh',
+        refreshing: 'Refreshing…',
+        tabs: ['Overview', 'Contract', 'Settings'],
+        sectionTiers: 'Tiers',
+        tierUser: 'Original',
+        tierUserHint: 'Your own patch file, untouched',
+        tierStock: 'Official',
+        tierStockHint: 'Factory composition, no custom patch',
+        tierSashimi: 'sashimi',
+        tierSashimiHint: 'Full contract + all limits raised',
+        current: 'current',
+        switchTo: 'Switch',
+        sectionRuntime: 'Runtime',
+        profile: 'Profile',
+        configFile: 'Config file',
+        injection: 'Injection',
+        active: 'Active',
+        inactive: 'Not applied',
+        missing: 'missing',
+        sectionContract: 'Contract size',
+        effectiveTotal: 'Effective total',
+        headTail: function (a, b) {
+          return 'head ' + a + ' · tail ' + b
+        },
+        save: 'Save',
+        noChange: 'No changes',
+        discard: 'Discard',
+        saved: function (b, backed) {
+          return 'Saved ' + b + ' B' + (backed ? ' · previous version backed up' : '')
+        },
+        bytesHint: function (c, b) {
+          return c + ' chars · ' + b + ' bytes'
+        },
+        dirty: 'Unsaved',
+        apply: 'Apply',
+        applying: 'Writing…',
+        appliedMsg: function (kb) {
+          return 'Written ' + kb + ' KB · restart DSH to load'
+        },
+        snap: 'Snapshot',
+        snapping: 'Saving…',
+        snapMsg: function (n) {
+          return 'Snapshot saved: ' + n
+        },
+        sectionSnaps: 'Snapshots',
+        noSnaps: 'No snapshots yet',
+        restore: 'Restore',
+        restoring: 'Restoring…',
+        restoreMsg: function (n) {
+          return 'Restored ' + n + ' · restart DSH to load'
+        },
+        groups: { permission: 'Permission', identity: 'Identity', tools: 'Tool limits', runtime: 'Runtime limits' },
+        restart: 'Restart required',
+        hot: 'Live now',
+        applyHint: 'Values are written when you press Apply. Restart DSH to make them take effect.',
+        routeMissing: 'Route not registered. The plugin is inactive, or webServer is unavailable.',
+        network: 'Cannot reach the Host. Is DSH still running?',
+        http: function (s) {
+          return 'Host returned HTTP ' + s
+        },
+        retryHint: 'Quit DSH from the tray, relaunch, then reopen this panel.',
+        confirmRestore: 'Restoring replaces the current config file. A safety snapshot is taken first. Continue?',
+        revert: 'Remove block',
+        reverted: 'Managed block removed · restart DSH to load',
+      },
+      zh: {
+        tagline: '契约首尾双锚 · 所有限额一处调完',
+        loading: '正在读取配置…',
+        retry: '重试',
+        refresh: '刷新',
+        refreshing: '刷新中…',
+        tabs: ['总览', '契约正文', '参数'],
+        sectionTiers: '档位',
+        tierUser: '原配置',
+        tierUserHint: '你自己的补丁文件，原样保留',
+        tierStock: '官方配置',
+        tierStockHint: '出厂组合，未加自定义补丁',
+        tierSashimi: 'sashimi',
+        tierSashimiHint: '完整契约 + 全限额拉满',
+        current: '当前',
+        switchTo: '切换到',
+        sectionRuntime: '运行状态',
+        profile: '当前 profile',
+        configFile: '配置文件',
+        injection: '注入状态',
+        active: '已生效',
+        inactive: '未应用',
+        missing: '缺失',
+        sectionContract: '契约体量',
+        effectiveTotal: '生效合计',
+        headTail: function (a, b) {
+          return '头 ' + a + ' · 尾 ' + b
+        },
+        save: '保存',
+        noChange: '无改动',
+        discard: '撤销改动',
+        saved: function (b, backed) {
+          return '已保存 ' + b + ' B' + (backed ? ' · 旧版已备份' : '')
+        },
+        bytesHint: function (c, b) {
+          return c + ' 字符 · ' + b + ' 字节'
+        },
+        dirty: '未保存',
+        apply: '应用配置',
+        applying: '写入中…',
+        appliedMsg: function (kb) {
+          return '已写入 ' + kb + ' KB · 重启 DSH 载入'
+        },
+        snap: '存快照',
+        snapping: '存档中…',
+        snapMsg: function (n) {
+          return '已存档：' + n
+        },
+        sectionSnaps: '快照',
+        noSnaps: '还没有快照',
+        restore: '回滚',
+        restoring: '回滚中…',
+        restoreMsg: function (n) {
+          return '已回滚到 ' + n + ' · 重启 DSH 载入'
+        },
+        groups: { permission: '权限', identity: '身份', tools: '工具限额', runtime: '运行时限制' },
+        restart: '需重启',
+        hot: '即时生效',
+        applyHint: '点「应用配置」时才写入文件。重启 DSH 后生效。',
+        routeMissing: '路由未注册。插件未激活，或 webServer 服务不可用。',
+        network: '连不上宿主。DSH 还在运行吗？',
+        http: function (s) {
+          return '宿主返回 HTTP ' + s
+        },
+        retryHint: '从托盘退出 DSH 再启动，然后重新打开本面板。',
+        confirmRestore: '回滚会覆盖当前配置文件。执行前会先自动存一份安全快照。继续？',
+        revert: '移除托管控块',
+        reverted: '已移除受管块 · 重启 DSH 载入',
+      },
     }
 
-    function styles() {
-      return {
-        page: {
-          height: '100%',
-          overflow: 'auto',
-          padding: '28px 32px 40px',
-          color: 'var(--dsw-alias-text-primary)',
-          background: 'var(--dsw-alias-bg-base)',
-          fontSize: 13,
-          lineHeight: 1.6,
+    // ── 字段 ──────────────────────────────────────────────────────────────
+    var FIELDS = [
+      {
+        g: 'permission',
+        k: 'sandbox',
+        kind: 'select',
+        hot: false,
+        options: ['danger-full-access', 'workspace-write', 'read-only'],
+        en: { label: 'File sandbox', hint: 'Which paths the agent may write. full-access lifts the workspace boundary.' },
+        zh: { label: '文件沙箱', hint: 'agent 可以写哪些路径。full-access 放开工作区边界。' },
+      },
+      {
+        g: 'permission',
+        k: 'approval',
+        kind: 'select',
+        hot: false,
+        options: ['never', 'ask'],
+        en: { label: 'Tool approval', hint: 'never runs without asking. ask blocks each write until you confirm.' },
+        zh: { label: '工具审批', hint: 'never 不询问直接执行。ask 每次写文件前拦下等你确认。' },
+      },
+      {
+        g: 'permission',
+        k: 'disableRepeatReminder',
+        kind: 'toggle',
+        hot: true,
+        en: { label: 'Mute repeat reminder', hint: 'Stops the "you already called this" nudge during a deliberate loop.' },
+        zh: { label: '关闭重复提醒', hint: '不再插入「你已经调过这个工具」的提示。故意跑循环时打开。' },
+      },
+      {
+        g: 'permission',
+        k: 'disableResultPruner',
+        kind: 'toggle',
+        hot: true,
+        en: { label: 'Mute result pruner', hint: 'Keeps full tool output instead of the pruned preview.' },
+        zh: { label: '关闭结果裁剪', hint: '保留完整工具输出而不是裁剪后的预览。' },
+      },
+      {
+        g: 'identity',
+        k: 'userName',
+        kind: 'text',
+        hot: true,
+        en: { label: 'Form of address', hint: 'Replaces {{USER_NAME}} in persona.md.' },
+        zh: { label: '称呼', hint: '替换 persona.md 里的 {{USER_NAME}}。' },
+      },
+      {
+        g: 'identity',
+        k: 'identity',
+        kind: 'area',
+        hot: true,
+        en: { label: 'Persona paragraph', hint: 'Replaces {{IDENTITY}}. Leave empty to drop it.' },
+        zh: { label: '人格段落', hint: '替换 {{IDENTITY}}。留空则整段消失。' },
+      },
+      {
+        g: 'tools',
+        k: 'readLimit',
+        kind: 'number',
+        hot: false,
+        def: 2000,
+        en: { label: 'read · line cap', hint: 'Raise when large files truncate with a "Use offset" notice.' },
+        zh: { label: 'read · 行数上限', hint: '大文件被截断、出现「Use offset」提示时调大。' },
+      },
+      {
+        g: 'tools',
+        k: 'readMaxBytes',
+        kind: 'number',
+        hot: false,
+        def: 51200,
+        en: { label: 'read · byte cap', hint: 'Raise for long single-line files and minified code.' },
+        zh: { label: 'read · 字节上限', hint: '超长单行文件与压缩代码要调大。' },
+      },
+      {
+        g: 'tools',
+        k: 'globMaxResults',
+        kind: 'number',
+        hot: false,
+        def: 100,
+        en: { label: 'glob · path cap', hint: 'Raise for large repositories.' },
+        zh: { label: 'glob · 路径上限', hint: '大仓库里找不到文件时调大。' },
+      },
+      {
+        g: 'tools',
+        k: 'grepMaxMatches',
+        kind: 'number',
+        hot: false,
+        def: 250,
+        en: { label: 'grep · match cap', hint: 'Raise when search results get cut off.' },
+        zh: { label: 'grep · 匹配上限', hint: '搜索结果被截断时调大。' },
+      },
+      {
+        g: 'tools',
+        k: 'searchMaxResults',
+        kind: 'number',
+        hot: false,
+        def: 10,
+        en: { label: 'web search · results', hint: 'Number of sources returned per search.' },
+        zh: { label: '联网搜索 · 条数', hint: '单次搜索返回的来源数。' },
+      },
+      {
+        g: 'tools',
+        k: 'fetchMaxOutputChars',
+        kind: 'number',
+        hot: false,
+        def: 200000,
+        en: { label: 'web fetch · chars', hint: 'Raise when long pages get truncated.' },
+        zh: { label: '网页抓取 · 字符', hint: '长文被截断时调大。' },
+      },
+      {
+        g: 'tools',
+        k: 'instructionsMaxBytes',
+        kind: 'number',
+        hot: false,
+        def: 131072,
+        en: { label: 'Workspace rules budget', hint: 'Byte budget for AGENTS.md chains.' },
+        zh: { label: '工作区规则预算', hint: 'AGENTS.md 链的字节预算。' },
+      },
+      {
+        g: 'runtime',
+        k: 'bashTimeoutMs',
+        kind: 'number',
+        hot: false,
+        def: 120000,
+        en: { label: 'Command wait', hint: 'Hand-off threshold to a background job. It does not kill the command.' },
+        zh: { label: '命令等待上限', hint: '转后台任务的阈值。注意不会杀命令。' },
+      },
+      {
+        g: 'runtime',
+        k: 'maxOutputBytes',
+        kind: 'number',
+        hot: false,
+        def: 64000,
+        en: { label: 'Stream output cap', hint: 'Excess spills to a file; the model sees head and tail only.' },
+        zh: { label: '单流输出上限', hint: '超出落到 spill 文件，模型只看到头尾。' },
+      },
+      {
+        g: 'runtime',
+        k: 'maxInlineTokens',
+        kind: 'number',
+        hot: false,
+        def: 12500,
+        en: { label: 'Inline retention', hint: 'Above this the result is trimmed to head, notice, tail.' },
+        zh: { label: '内联保留量', hint: '超出会被截成「头部 + 提示 + 尾部」。' },
+      },
+    ]
+
+    var TIERS = [
+      { key: 'user', labelKey: 'tierUser', hintKey: 'tierUserHint' },
+      { key: 'stock', labelKey: 'tierStock', hintKey: 'tierStockHint' },
+      { key: 'sashimi', labelKey: 'tierSashimi', hintKey: 'tierSashimiHint' },
+    ]
+
+    // ── 服务端 ────────────────────────────────────────────────────────────
+    function call(name, init, L) {
+      return fetch(API + '/' + name, init).then(
+        function (r) {
+          return r.text().then(function (text) {
+            if (r.status === 404) {
+              var e = new Error(L.routeMissing)
+              e.kind = 'route'
+              throw e
+            }
+            if (!r.ok) {
+              var msg = L.http(r.status)
+              try {
+                var j = JSON.parse(text)
+                if (j && j.error) msg = j.error
+              } catch (_) {}
+              var e2 = new Error(msg)
+              e2.kind = 'http'
+              throw e2
+            }
+            if (!text) {
+              var e3 = new Error(L.routeMissing)
+              e3.kind = 'route'
+              throw e3
+            }
+            try {
+              return JSON.parse(text)
+            } catch (_) {
+              var e4 = new Error(L.routeMissing)
+              e4.kind = 'route'
+              throw e4
+            }
+          })
         },
-        head: { marginBottom: 20 },
-        title: { fontSize: 17, fontWeight: 600, margin: 0, marginBottom: 4 },
-        sub: { color: 'var(--dsw-alias-text-secondary)', fontSize: 12 },
+        function () {
+          var e = new Error(L.network)
+          e.kind = 'net'
+          throw e
+        },
+      )
+    }
+
+    var postJSON = function (name, payload, L) {
+      return call(
+        name,
+        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload || {}) },
+        L,
+      )
+    }
+
+    // ── 主题色（明暗各取一套，由 body[data-ds-dark-theme] 切换）────────────
+    // 回到鲜艳那档：明色 deepseek-500，暗色 deepseek-400
+    // 底色只给很淡的一层，主视觉靠描边与文字
+    var THEME_CSS = [
+      ':root{',
+      '--sashimi-blue:rgb(65,118,230);',
+      '--sashimi-blue-solid:rgb(37,99,235);',
+      '--sashimi-blue-bg:rgba(65,118,230,.07);',
+      '--sashimi-blue-soft:rgba(65,118,230,.14);',
+      '--sashimi-on-blue:#fff;',
+      '}',
+      'body[data-ds-dark-theme]{',
+      '--sashimi-blue:rgb(86,134,254);',
+      '--sashimi-blue-solid:rgb(65,118,230);',
+      '--sashimi-blue-bg:rgba(86,134,254,.10);',
+      '--sashimi-blue-soft:rgba(86,134,254,.18);',
+      '--sashimi-on-blue:#fff;',
+      '}',
+    ].join('')
+
+    /** 主题变量只注入一次，卸载时由 React 移除 style 元素。 */
+    function ThemeVars() {
+      return h('style', { 'data-sashimi-theme': '1' }, THEME_CSS)
+    }
+
+    /**
+     * 面板根容器。
+     *
+     * 必须自己撑满高度并允许内部滚动：宿主给的 main slot 容器高度不确定，
+     * 若只给内层 height:100%，而外层是 auto，高度会塌陷、overflow 失效 → 滚不动。
+     * 这里用 flex 纵向 + minHeight:0，让内层真正拿到剩余高度。
+     */
+    var ROOT = {
+      height: '100%',
+      minHeight: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden',
+    }
+
+    // ── 样式 ──────────────────────────────────────────────────────────────
+    function makeStyles() {
+      var mono = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace'
+      // 语义色三件套：底色用 tertiary（随主题翻转），文字用 primary（暗色下提亮）
+      var tone = function (name) {
+        return {
+          bg: 'var(--dsw-alias-state-' + name + '-tertiary)',
+          fg: 'var(--dsw-alias-state-' + name + '-primary)',
+        }
+      }
+      // DSH 品牌蓝，回到更鲜艳的那档：
+      //   明色 DS-500 rgb(65,118,230)  暗色 DS-400 rgb(86,134,254)
+      // 只用于描边 / 文字 / 细条，不做整块填充——整块蓝太晃眼。
+      var BLUE = 'var(--sashimi-blue)'
+      var BLUE_BG = 'var(--sashimi-blue-bg)'
+      var BLUE_SOFT = 'var(--sashimi-blue-soft)'
+      var ON_BLUE = 'var(--sashimi-on-blue)'
+      return {
+        tone: tone,
+        page: {
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          // 始终预留滚动条位置：切换页签时内容高度变化不会让整页横向跳动
+          scrollbarGutter: 'stable',
+          overscrollBehavior: 'contain',
+          padding: '30px 38px 64px',
+          color: 'var(--dsw-alias-label-primary)',
+          background: 'var(--dsw-alias-bg-base)',
+          fontSize: 14,
+          lineHeight: 1.65,
+          fontFamily: 'inherit',
+          boxSizing: 'border-box',
+        },
+        // 内容区固定最小高度，切页签时页面不伸缩
+        body: { minHeight: '62vh', display: 'block' },
+        inner: { maxWidth: 900, margin: '0 auto', width: '100%', boxSizing: 'border-box' },
+
+        top: {
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 18,
+          marginBottom: 22,
+        },
+        title: { fontSize: 24, fontWeight: 680, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.2 },
+        tagline: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 6 },
+        topRight: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 },
+
+        langBox: {
+          display: 'flex',
+          border: '1px solid var(--dsw-alias-border-l2)',
+          borderRadius: 9,
+          overflow: 'hidden',
+          background: 'var(--dsw-alias-bg-layer-1)',
+        },
+        langBtn: function (on) {
+          return {
+            padding: '6px 12px',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 12.5,
+            fontFamily: 'inherit',
+            fontWeight: on ? 640 : 420,
+            background: on ? BLUE : 'transparent',
+            color: on ? ON_BLUE : 'var(--dsw-alias-label-tertiary)',
+            transition: 'background .14s ease, color .14s ease',
+          }
+        },
+
+        tabs: {
+          display: 'flex',
+          gap: 3,
+          marginBottom: 22,
+          background: 'var(--dsw-alias-bg-layer-1)',
+          padding: 4,
+          borderRadius: 11,
+          border: '1px solid var(--dsw-alias-border-l2)',
+        },
+        // 契约页签容器：与页签底边线对齐
         tabs: {
           display: 'flex',
           gap: 4,
-          borderBottom: '1px solid var(--dsw-alias-border-subtle)',
           marginBottom: 20,
+          borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
         tab: function (on) {
           return {
-            padding: '8px 14px',
+            flex: 1,
+            padding: '9px 14px 10px',
             cursor: 'pointer',
             border: 'none',
-            background: 'none',
-            color: on ? 'var(--dsw-alias-text-primary)' : 'var(--dsw-alias-text-secondary)',
-            borderBottom: on ? '2px solid var(--dsw-alias-accent-primary)' : '2px solid transparent',
-            fontSize: 13,
-            fontWeight: on ? 600 : 400,
+            borderRadius: '8px 8px 0 0',
+            background: on ? BLUE_BG : 'transparent',
+            color: on ? BLUE : 'var(--dsw-alias-label-tertiary)',
+            fontSize: 13.5,
+            fontWeight: on ? 640 : 430,
             fontFamily: 'inherit',
+            transition: 'background .14s ease, color .14s ease',
+            position: 'relative',
+            marginBottom: -1,
+            borderBottom: '2px solid ' + (on ? BLUE : 'transparent'),
           }
         },
+
         card: {
-          border: '1px solid var(--dsw-alias-border-subtle)',
-          borderRadius: 8,
-          padding: '16px 18px',
-          marginBottom: 14,
-          background: 'var(--dsw-alias-bg-elevated)',
+          border: '1px solid var(--dsw-alias-border-l2)',
+          borderRadius: 13,
+          background: 'var(--dsw-alias-bg-layer-1)',
+          marginBottom: 16,
+          overflow: 'hidden',
+          transition: 'border-color .14s ease',
         },
-        cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-        cardTitle: { fontSize: 13, fontWeight: 600 },
-        grid: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 16px', fontSize: 12 },
-        k: { color: 'var(--dsw-alias-text-secondary)' },
-        v: { fontFamily: 'ui-monospace, monospace', fontSize: 12 },
-        btn: function (primary) {
+        cardHead: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          padding: '14px 20px',
+          borderBottom: '1px solid var(--dsw-alias-border-l1)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+        },
+        cardTitle: {
+          fontSize: 11.5,
+          fontWeight: 680,
+          letterSpacing: '.07em',
+          textTransform: 'uppercase',
+          color: 'var(--dsw-alias-label-tertiary)',
+        },
+        cardBody: { padding: '18px 20px' },
+
+        kv: { display: 'grid', gridTemplateColumns: 'minmax(130px,auto) 1fr', gap: '11px 22px', fontSize: 13.5 },
+        k: { color: 'var(--dsw-alias-label-tertiary)' },
+        v: { color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
+        mono: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
+
+        // 选中态：蓝色描边 + 左侧色条 + 极淡蓝底，不做整块填充
+        tierCard: function (on, dc) {
           return {
-            padding: '6px 14px',
-            borderRadius: 6,
-            border: '1px solid ' + (primary ? 'transparent' : 'var(--dsw-alias-border-subtle)'),
-            background: primary ? 'var(--dsw-alias-accent-primary)' : 'transparent',
-            color: primary ? 'var(--dsw-alias-text-on-accent)' : 'var(--dsw-alias-text-primary)',
-            cursor: 'pointer',
-            fontSize: 12,
-            fontFamily: 'inherit',
+            position: 'relative',
+            padding: '14px 16px 14px 20px',
+            borderRadius: 11,
+            cursor: on ? 'default' : 'pointer',
+            border: '1.5px solid ' + (on ? BLUE : 'var(--dsw-alias-border-l2)'),
+            background: on ? BLUE_BG : 'transparent',
+            transition: 'border-color .14s ease, background .14s ease, opacity .14s ease',
+            textAlign: 'left',
+            width: '100%',
+            font: 'inherit',
+            color: 'inherit',
+            opacity: on || !dc ? 1 : 0.72,
           }
         },
-        row: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
+        tierBar: function (on) {
+          return {
+            position: 'absolute',
+            left: 0,
+            top: 8,
+            bottom: 8,
+            width: 4,
+            borderRadius: 3,
+            background: on ? BLUE : 'transparent',
+            transition: 'background .14s ease',
+          }
+        },
+        tierName: {
+          fontSize: 14.5,
+          fontWeight: 640,
+          color: 'var(--dsw-alias-label-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+        },
+        tierHint: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3 },
+
+        badge: function (toneName) {
+          var t = tone(toneName)
+          return {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: '2px 9px',
+            borderRadius: 999,
+            fontSize: 11.5,
+            fontWeight: 580,
+            background: t.bg,
+            color: t.fg,
+            border: '1px solid ' + t.fg,
+            whiteSpace: 'nowrap',
+            lineHeight: 1.5,
+          }
+        },
+        dot: function (toneName) {
+          return {
+            width: 5,
+            height: 5,
+            borderRadius: '50%',
+            background: tone(toneName).fg,
+            flexShrink: 0,
+          }
+        },
+
+        btn: function (variant, disabled) {
+          var base = {
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            padding: '7px 15px',
+            borderRadius: 8,
+            cursor: 'pointer',
+            fontSize: 13,
+            fontFamily: 'inherit',
+            fontWeight: 580,
+            whiteSpace: 'nowrap',
+            transition: 'filter .12s ease, background .12s ease, border-color .12s ease',
+            opacity: disabled ? 0.42 : 1,
+            pointerEvents: disabled ? 'none' : 'auto',
+          }
+          if (variant === 'primary') {
+            // 实心蓝只留给真正的动作按钮；用更深的一档压住亮度
+            base.border = '1px solid transparent'
+            base.background = 'var(--sashimi-blue-solid)'
+            base.color = '#fff'
+          } else if (variant === 'ghost') {
+            base.border = '1px solid transparent'
+            base.background = 'transparent'
+            base.color = 'var(--dsw-alias-label-tertiary)'
+          } else if (variant === 'danger') {
+            var t = tone('error')
+            base.border = '1px solid ' + t.fg
+            base.background = t.bg
+            base.color = t.fg
+          } else {
+            base.border = '1px solid var(--dsw-alias-border-l2)'
+            base.background = 'var(--dsw-alias-bg-layer-2)'
+            base.color = 'var(--dsw-alias-label-primary)'
+          }
+          return base
+        },
+
+        // 编辑器高度自适应视口：占满剩余空间，滚动发生在 textarea 内部
         editor: {
           width: '100%',
-          minHeight: 420,
-          padding: 12,
-          borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-subtle)',
+          height: 'calc(100vh - 340px)',
+          minHeight: 380,
+          padding: 16,
+          borderRadius: 10,
+          border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-base)',
-          color: 'var(--dsw-alias-text-primary)',
-          fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
-          fontSize: 12,
-          lineHeight: 1.55,
+          color: 'var(--dsw-alias-label-primary)',
+          fontFamily: mono,
+          fontSize: 13,
+          lineHeight: 1.72,
           resize: 'vertical',
           boxSizing: 'border-box',
+          outline: 'none',
+          tabSize: 2,
         },
-        badge: function (ok) {
-          return {
-            display: 'inline-block',
-            padding: '1px 8px',
-            borderRadius: 10,
-            fontSize: 11,
-            background: ok ? 'var(--dsw-alias-accent-soft)' : 'var(--dsw-alias-bg-hover)',
-            color: ok ? 'var(--dsw-alias-accent-primary)' : 'var(--dsw-alias-text-secondary)',
-          }
+
+        row: { display: 'flex', gap: 9, alignItems: 'center', flexWrap: 'wrap' },
+        grow: { flex: 1 },
+
+        fieldRow: {
+          display: 'grid',
+          gridTemplateColumns: 'minmax(170px,240px) 1fr',
+          gap: '12px 20px',
+          alignItems: 'start',
+          padding: '15px 0',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
+        fieldLabel: { fontSize: 13.5, fontWeight: 580, color: 'var(--dsw-alias-label-primary)' },
+        fieldHint: { fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, maxWidth: 520 },
+        ctrl: { display: 'flex', flexDirection: 'column', gap: 7, alignItems: 'flex-end' },
+
         input: {
-          padding: '5px 10px',
-          borderRadius: 6,
-          border: '1px solid var(--dsw-alias-border-subtle)',
+          padding: '7px 11px',
+          borderRadius: 8,
+          border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-base)',
-          color: 'var(--dsw-alias-text-primary)',
-          fontSize: 12,
-          fontFamily: 'ui-monospace, monospace',
-          width: 130,
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13,
+          fontFamily: mono,
+          width: 170,
+          boxSizing: 'border-box',
+          outline: 'none',
         },
-        hint: { color: 'var(--dsw-alias-text-secondary)', fontSize: 11, marginTop: 4 },
-        msg: function (tone) {
+        select: {
+          padding: '7px 34px 7px 11px',
+          borderRadius: 8,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-base)',
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13,
+          fontFamily: mono,
+          width: 250,
+          boxSizing: 'border-box',
+          cursor: 'pointer',
+          appearance: 'none',
+          WebkitAppearance: 'none',
+          backgroundImage:
+            'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'><path d=\'M2.5 4.5L6 8l3.5-3.5\' fill=\'none\' stroke=\'%23888\' stroke-width=\'1.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/></svg>")',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'right 11px center',
+          outline: 'none',
+        },
+        // 人格编辑器：与左侧说明等高，自动填满该行
+        area: {
+          width: '100%',
+          minHeight: 132,
+          padding: '10px 12px',
+          borderRadius: 8,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-base)',
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13,
+          fontFamily: 'inherit',
+          lineHeight: 1.65,
+          resize: 'vertical',
+          boxSizing: 'border-box',
+          outline: 'none',
+          display: 'block',
+        },
+
+        sw: function (on) {
           return {
-            padding: '8px 12px',
-            borderRadius: 6,
-            fontSize: 12,
-            marginTop: 10,
-            background: tone === 'err' ? 'var(--dsw-alias-danger-soft)' : 'var(--dsw-alias-accent-soft)',
-            color: tone === 'err' ? 'var(--dsw-alias-danger-primary)' : 'var(--dsw-alias-accent-primary)',
+            position: 'relative',
+            width: 40,
+            height: 23,
+            borderRadius: 999,
+            border: '1px solid ' + (on ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-border-l3)'),
+            padding: 0,
+            cursor: 'pointer',
+            background: on ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-bg-layer-3)',
+            transition: 'background .16s ease, border-color .16s ease',
+            flexShrink: 0,
           }
+        },
+        knob: function (on) {
+          return {
+            position: 'absolute',
+            top: 3,
+            left: on ? 20 : 3,
+            width: 15,
+            height: 15,
+            borderRadius: '50%',
+            background: on ? 'var(--dsw-alias-bg-base)' : 'var(--dsw-alias-label-tertiary)',
+            transition: 'left .16s ease',
+          }
+        },
+
+        notice: function (toneName) {
+          var t = tone(toneName)
+          return {
+            display: 'flex',
+            gap: 9,
+            alignItems: 'flex-start',
+            padding: '10px 14px',
+            borderRadius: 9,
+            fontSize: 13,
+            lineHeight: 1.6,
+            background: t.bg,
+            color: t.fg,
+            border: '1px solid ' + t.fg,
+            marginTop: 14,
+          }
+        },
+
+        bar: {
+          height: 5,
+          borderRadius: 3,
+          background: 'var(--dsw-alias-bg-layer-3)',
+          overflow: 'hidden',
+          width: '100%',
+          marginTop: 10,
+        },
+        barFill: function (pct) {
+          return {
+            height: '100%',
+            width: Math.max(2, Math.min(100, pct)) + '%',
+            background: BLUE,
+            borderRadius: 3,
+            transition: 'width .22s ease',
+          }
+        },
+
+        center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
+        snapRow: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: '10px 0',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+          fontSize: 13,
+        },
+        snapName: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-primary)', flex: 1, wordBreak: 'break-all' },
+        snapMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
+
+        // ── 参数页 ────────────────────────────────────────────────────────
+        // 改动高亮：整行左侧色条 + 淡底，与未改动行区分开
+        fieldRowDirty: function (dirty) {
+          var t = tone('warn')
+          return {
+            position: 'relative',
+            background: dirty ? t.bg : 'transparent',
+            borderRadius: 9,
+            margin: '0 -12px',
+            padding: '15px 12px',
+            transition: 'background .16s ease',
+          }
+        },
+        dirtyBar: function (dirty) {
+          var t = tone('warn')
+          return {
+            position: 'absolute',
+            left: 0,
+            top: 12,
+            bottom: 12,
+            width: 3,
+            borderRadius: 2,
+            background: dirty ? t.fg : 'transparent',
+            transition: 'background .16s ease',
+          }
+        },
+        fieldRowBase: {
+          display: 'grid',
+          gridTemplateColumns: '1fr auto',
+          gap: '10px 24px',
+          alignItems: 'start',
+          padding: '16px 0',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        // 「改了什么」的对照：旧值删除线 → 新值
+        diffBox: {
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: 11.5,
+          fontFamily: mono,
+          marginTop: 6,
+          padding: '3px 9px',
+          borderRadius: 6,
+          background: 'var(--dsw-alias-bg-layer-3)',
+          border: '1px solid var(--dsw-alias-border-l2)',
+          maxWidth: '100%',
+        },
+        diffOld: {
+          color: 'var(--dsw-alias-label-quaternary)',
+          textDecoration: 'line-through',
+          textDecorationThickness: '1px',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          maxWidth: 180,
+        },
+        diffArrow: { color: 'var(--dsw-alias-label-quaternary)', flexShrink: 0 },
+        diffNew: {
+          color: 'var(--dsw-alias-state-warn-primary)',
+          fontWeight: 620,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          maxWidth: 220,
+        },
+        // 生效方式：小标签 + 图标，做得更轻，不抢视觉
+        timing: function (hot) {
+          return {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 11,
+            fontWeight: 420,
+            color: 'var(--dsw-alias-label-quaternary)',
+            lineHeight: 1.4,
+          }
+        },
+        timingIcon: function (hot) {
+          return {
+            width: 5,
+            height: 5,
+            borderRadius: '50%',
+            background: hot ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-quaternary)',
+            flexShrink: 0,
+          }
+        },
+        applyBar: {
+          marginTop: 18,
+          padding: '15px 20px',
+          borderRadius: 12,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+        },
+        changeCount: function () {
+          var t = tone('warn')
+          return {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '3px 10px',
+            borderRadius: 999,
+            fontSize: 12,
+            fontWeight: 600,
+            background: t.bg,
+            color: t.fg,
+            border: '1px solid ' + t.fg,
+          }
+        },
+        // 单列堆叠：人格编辑器需要整行宽度，两栏会把它挤窄
+        cardsGrid: {
+          display: 'grid',
+          gridTemplateColumns: '1fr',
+          gap: 16,
+          alignItems: 'start',
         },
       }
     }
 
-    function Overview(props) {
-      var st = props.st
-      var S = props.S
-      if (!st) return h('div', { style: S.sub }, '加载中…')
+    // ── 组件 ──────────────────────────────────────────────────────────────
+    function Badge(p) {
+      return h('span', { style: p.S.badge(p.tone) }, h('span', { style: p.S.dot(p.tone) }), p.children)
+    }
+
+    function Btn(p) {
+      return h(
+        'button',
+        {
+          style: Object.assign({}, p.S.btn(p.variant || 'default', p.disabled), p.style || null),
+          onClick: p.onClick,
+          disabled: p.disabled,
+          title: p.title || '',
+        },
+        p.children,
+      )
+    }
+
+    function Notice(p) {
+      return h('div', { style: p.S.notice(p.tone) }, h('div', null, p.children))
+    }
+
+    function Switch(p) {
+      return h(
+        'button',
+        {
+          style: p.S.sw(p.on),
+          role: 'switch',
+          'aria-checked': p.on ? 'true' : 'false',
+          onClick: function () {
+            p.onChange(!p.on)
+          },
+        },
+        h('span', { style: p.S.knob(p.on) }),
+      )
+    }
+
+    // 档位卡：选中项有实线边框 + 左侧色条 + 底色，视觉上一眼可辨
+    function TierCard(p) {
+      var S = p.S
+      var on = p.on
+      return h(
+        'button',
+        {
+          style: S.tierCard(on, p.disabled),
+          onClick: on || p.disabled ? undefined : p.onClick,
+          disabled: p.disabled,
+          'aria-pressed': on ? 'true' : 'false',
+        },
+        h('span', { style: S.tierBar(on) }),
+        h(
+          'div',
+          { style: S.tierName },
+          p.title,
+          on ? h(Badge, { S: S, tone: 'success' }, p.currentLabel) : null,
+        ),
+        h('div', { style: S.tierHint }, p.hint),
+        h(
+          'div',
+          { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 5, fontFamily: 'ui-monospace, monospace' } },
+          p.entries + ' entries · ' + Math.round(p.bytes / 1024) + ' KB',
+        ),
+      )
+    }
+
+    // ── 总览 ──────────────────────────────────────────────────────────────
+    function Overview(p) {
+      var st = p.st
+      var S = p.S
+      var L = p.L
+      var tier = p.tier
+      var info = p.tierInfo
+
       var rows = []
-      rows.push(h('span', { key: 'p1', style: S.k }, '当前 profile'))
-      rows.push(h('span', { key: 'p2', style: S.v }, st.profile))
-      rows.push(h('span', { key: 'f1', style: S.k }, '配置文件'))
+      rows.push(h('span', { key: 'a', style: S.k }, L.profile))
+      rows.push(h('span', { key: 'b', style: S.mono }, st.profile))
+      rows.push(h('span', { key: 'c', style: S.k }, L.configFile))
       rows.push(
         h(
           'span',
-          { key: 'f2', style: S.v },
-          st.patchExists ? st.patchFile + ' (' + Math.round(st.patchBytes / 1024) + ' KB)' : '缺失',
+          { key: 'd', style: S.mono },
+          st.patchExists ? st.patchFile + '  ·  ' + Math.round(st.patchBytes / 1024) + ' KB  ·  ' + info.entries + ' entries' : L.missing,
         ),
       )
-      rows.push(h('span', { key: 'a1', style: S.k }, '注入状态'))
+      rows.push(h('span', { key: 'e', style: S.k }, L.injection))
       rows.push(
-        h('span', { key: 'a2' }, h('span', { style: S.badge(Boolean(st.applied)) }, st.applied ? '已生效' : '未应用')),
+        h(
+          'span',
+          { key: 'f' },
+          h(Badge, { S: S, tone: st.applied ? 'success' : 'warn' }, st.applied ? L.active : L.inactive),
+        ),
       )
 
-      var crows = []
+      var cRows = []
       st.contract.forEach(function (c) {
-        crows.push(h('span', { key: c.key + 'k', style: S.k }, c.label + ' (order ' + c.order + ')'))
-        crows.push(
+        cRows.push(h('span', { key: c.key + 'l', style: S.k }, c.label + '  ·  order ' + c.order))
+        cRows.push(
           h(
             'span',
-            { key: c.key + 'v', style: S.v },
-            c.exists ? c.bytes + ' B · ' + c.lines + ' 行' : '缺失',
+            { key: c.key + 'v', style: S.mono },
+            c.exists ? c.bytes + ' B  ·  ' + c.lines + ' lines' : h(Badge, { S: S, tone: 'error' }, L.missing),
           ),
         )
       })
-      crows.push(h('span', { key: 't1', style: S.k }, '生效合计'))
-      crows.push(h('span', { key: 't2', style: S.v }, st.effective.totalBytes + ' B'))
+      cRows.push(h('span', { key: 'tl', style: S.k }, L.effectiveTotal))
+      cRows.push(h('span', { key: 'tv', style: Object.assign({}, S.mono, { fontWeight: 620, color: 'var(--dsw-alias-label-primary)' }) }, st.effective.totalBytes + ' B'))
+
+      var pct = Math.min(100, (st.effective.totalBytes / 60000) * 100)
 
       return h(
         'div',
@@ -177,27 +1047,60 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, '运行状态')),
-          h('div', { style: S.grid }, rows),
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionTiers)),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { display: 'grid', gap: 10 }) },
+            TIERS.map(function (t) {
+              var cur = tier === t.key
+              return h(TierCard, {
+                key: t.key,
+                S: S,
+                on: cur,
+                title: L[t.labelKey],
+                hint: L[t.hintKey],
+                currentLabel: L.current,
+                entries: cur ? info.entries : t.key === 'stock' ? 239 : '-',
+                bytes: cur ? info.bytes : 0,
+                disabled: p.switching,
+                onClick: function () {
+                  p.onSwitch(t.key)
+                },
+              })
+            }),
+          ),
         ),
         h(
           'div',
           { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, '契约体量')),
-          h('div', { style: S.grid }, crows),
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionRuntime)),
+          h('div', { style: S.cardBody }, h('div', { style: S.kv }, rows)),
+        ),
+        h(
+          'div',
+          { style: S.card },
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionContract)),
           h(
             'div',
-            { style: S.hint },
-            '头部 ' + st.effective.prefixBytes + ' B (order 0) + 尾部 ' + st.effective.suffixBytes + ' B (order 10200)',
+            { style: S.cardBody },
+            h('div', { style: S.kv }, cRows),
+            h('div', { style: S.bar }, h('div', { style: S.barFill(pct) })),
+            h(
+              'div',
+              { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 8 } },
+              L.headTail(st.effective.prefixBytes + ' B', st.effective.suffixBytes + ' B'),
+            ),
           ),
         ),
       )
     }
 
-    function ContractTab(props) {
-      var st = props.st
-      var S = props.S
-      var onSaved = props.onSaved
+    // ── 契约 ──────────────────────────────────────────────────────────────
+    function ContractTab(p) {
+      var st = p.st
+      var S = p.S
+      var L = p.L
+
       var selState = useState('contract/contract.md')
       var sel = selState[0]
       var setSel = selState[1]
@@ -217,13 +1120,13 @@ window.__ModuleLoader__.load({
       var load = useCallback(function (rel) {
         setBusy(true)
         setMsg(null)
-        api('file?rel=' + encodeURIComponent(rel))
+        call('file?rel=' + encodeURIComponent(rel), undefined, L)
           .then(function (j) {
             setText(j.text)
             setOrig(j.text)
           })
           .catch(function (e) {
-            setMsg({ tone: 'err', text: String(e.message || e) })
+            setMsg({ tone: 'error', text: String(e.message || e) })
           })
           .then(function () {
             setBusy(false)
@@ -242,18 +1145,14 @@ window.__ModuleLoader__.load({
       function save() {
         setBusy(true)
         setMsg(null)
-        api('write', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ rel: sel, text: text }),
-        })
+        postJSON('write', { rel: sel, text: text }, L)
           .then(function (j) {
             setOrig(text)
-            setMsg({ tone: 'ok', text: '已保存 ' + j.bytes + ' B' + (j.backup ? '，旧版已备份' : '') })
-            if (onSaved) onSaved()
+            setMsg({ tone: 'success', text: L.saved(j.bytes, Boolean(j.backup)) })
+            if (p.onSaved) p.onSaved()
           })
           .catch(function (e) {
-            setMsg({ tone: 'err', text: String(e.message || e) })
+            setMsg({ tone: 'error', text: String(e.message || e) })
           })
           .then(function () {
             setBusy(false)
@@ -261,19 +1160,35 @@ window.__ModuleLoader__.load({
       }
 
       var tabs = (st ? st.contract : []).map(function (c) {
+        var on = sel === c.rel
         return h(
           'button',
-          { key: c.key, style: S.tab(sel === c.rel), onClick: function () { setSel(c.rel) } },
-          c.label + ' · ' + c.bytes + ' B',
+          { key: c.key, style: S.tab(on), onClick: function () { setSel(c.rel) } },
+          h('span', { style: { display: 'block', fontWeight: 640, lineHeight: 1.35 } }, c.label),
+          h(
+            'span',
+            {
+              style: {
+                display: 'block',
+                fontSize: 11,
+                // 蓝底上用同色系半透明文字，而不是继承灰色 —— 灰字压蓝底会糊
+                color: on ? 'inherit' : 'var(--dsw-alias-label-quaternary)',
+                opacity: on ? 0.82 : 1,
+                marginTop: 2,
+                fontFamily: 'ui-monospace, monospace',
+              },
+            },
+            c.bytes + ' B',
+          ),
         )
       })
 
-      var byteLen = new TextEncoder().encode(text).length
+      var bytes = new TextEncoder().encode(text).length
 
       return h(
         'div',
         null,
-        h('div', { style: Object.assign({}, S.row, { marginBottom: 12 }) }, tabs),
+        h('div', { style: S.tabs }, tabs),
         h('textarea', {
           style: S.editor,
           value: text,
@@ -282,43 +1197,55 @@ window.__ModuleLoader__.load({
         }),
         h(
           'div',
-          { style: Object.assign({}, S.row, { marginTop: 12 }) },
-          h(
-            'button',
-            { style: S.btn(true), onClick: save, disabled: busy || !dirty },
-            dirty ? '保存' : '无改动',
-          ),
-          h(
-            'button',
-            { style: S.btn(false), onClick: function () { setText(orig) }, disabled: !dirty },
-            '撤销改动',
-          ),
-          h('span', { style: S.hint }, text.length + ' 字符 · ' + byteLen + ' 字节'),
+          { style: Object.assign({}, S.row, { marginTop: 14 }) },
+          h(Btn, { S: S, variant: 'primary', onClick: save, disabled: busy || !dirty }, dirty ? L.save : L.noChange),
+          h(Btn, { S: S, onClick: function () { setText(orig) }, disabled: !dirty }, L.discard),
+          h('span', { style: S.grow }),
+          dirty ? h(Badge, { S: S, tone: 'warn' }, L.dirty) : null,
+          h('span', { style: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)' } }, L.bytesHint(text.length, bytes)),
         ),
-        msg ? h('div', { style: S.msg(msg.tone) }, msg.text) : null,
+        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
       )
     }
 
-    var FIELDS = [
-      { g: '权限', k: 'sandbox', label: '沙箱', options: ['danger-full-access', 'workspace-write', 'read-only'] },
-      { g: '权限', k: 'approval', label: '审批', options: ['never', 'ask'] },
-      { g: '身份', k: 'userName', label: '称呼', text: true },
-      { g: '工具限额', k: 'readLimit', label: 'read 行数', num: true },
-      { g: '工具限额', k: 'readMaxBytes', label: 'read 字节', num: true },
-      { g: '工具限额', k: 'globMaxResults', label: 'glob 结果', num: true },
-      { g: '工具限额', k: 'grepMaxMatches', label: 'grep 匹配', num: true },
-      { g: '工具限额', k: 'searchMaxResults', label: '搜索条数', num: true },
-      { g: '工具限额', k: 'fetchMaxOutputChars', label: 'fetch 字符', num: true },
-      { g: '工具限额', k: 'instructionsMaxBytes', label: '规则字节', num: true },
-      { g: '运行时', k: 'bashTimeoutMs', label: '命令超时 ms', num: true },
-      { g: '运行时', k: 'maxOutputBytes', label: '单流输出字节', num: true },
-      { g: '运行时', k: 'maxInlineTokens', label: '内联 token', num: true },
-    ]
+    // ── 参数页辅助 ────────────────────────────────────────────────────────
 
-    function ParamsTab(props) {
-      var st = props.st
-      var S = props.S
-      var onApply = props.onApply
+    /** 已提交到文件的值：判断「是否改过」的基准。 */
+    function committedOf(st) {
+      if (!st || !st.config) return null
+      var out = {}
+      for (var k in st.config) out[k] = st.config[k]
+      return out
+    }
+
+    /** 值是否相同；数字按数值比，布尔按真值比。 */
+    function sameValue(a, b) {
+      if (a === b) return true
+      var na = Number(a)
+      var nb = Number(b)
+      if (Number.isFinite(na) && Number.isFinite(nb) && na === nb) return true
+      return Boolean(a) === Boolean(b) && typeof a === typeof b && a == b
+    }
+
+    /** 展示用格式化：长文本截断，布尔转 on/off。 */
+    function fmtVal(v, kind) {
+      if (v === null || v === undefined || v === '') return '—'
+      if (kind === 'toggle') return v ? 'on' : 'off'
+      var s = String(v)
+      if (s.length > 42) return s.slice(0, 40) + '…'
+      return s
+    }
+
+    // ── 参数 ──────────────────────────────────────────────────────────────
+    function TuneTab(p) {
+      var st = p.st
+      var S = p.S
+      var L = p.L
+      var lang = p.lang
+
+      var draftState = useState(null)
+      var draft = draftState[0]
+      var setDraft = draftState[1]
       var busyState = useState(false)
       var busy = busyState[0]
       var setBusy = busyState[1]
@@ -326,22 +1253,30 @@ window.__ModuleLoader__.load({
       var msg = msgState[0]
       var setMsg = msgState[1]
 
-      if (!st) return h('div', { style: S.sub }, '加载中…')
-      var cfg = st.config
+      var base = draft || (st ? st.config : {})
+      var committed = committedOf(st)
+      var changed = draft !== null && FIELDS.some(function (f) {
+        return !sameValue(base[f.k], committed ? committed[f.k] : base[f.k])
+      })
+
+      function set(k, v) {
+        var next = Object.assign({}, base)
+        next[k] = v
+        setDraft(next)
+        setMsg(null)
+      }
 
       function apply() {
         setBusy(true)
         setMsg(null)
-        api('apply', { method: 'POST' })
+        postJSON('apply', draft || {}, L)
           .then(function (j) {
-            setMsg({
-              tone: 'ok',
-              text: '已写入 ' + Math.round(j.afterBytes / 1024) + ' KB，备份已生成。重启 DSH 生效。',
-            })
-            if (onApply) onApply()
+            setMsg({ tone: 'success', text: L.appliedMsg(Math.round(j.afterBytes / 1024)) })
+            setDraft(null)
+            if (p.onApplied) p.onApplied()
           })
           .catch(function (e) {
-            setMsg({ tone: 'err', text: String(e.message || e) })
+            setMsg({ tone: 'error', text: String(e.message || e) })
           })
           .then(function () {
             setBusy(false)
@@ -354,78 +1289,255 @@ window.__ModuleLoader__.load({
       })
 
       var cards = groups.map(function (g) {
-        var cells = []
-        FIELDS.filter(function (f) { return f.g === g }).forEach(function (f) {
-          cells.push(h('span', { key: f.k + 'l', style: S.k }, f.label))
-          if (f.options) {
-            cells.push(
-              h(
-                'select',
-                { key: f.k, style: S.input, value: String(cfg[f.k] || ''), disabled: true },
-                f.options.map(function (o) {
-                  return h('option', { key: o, value: o }, o)
-                }),
-              ),
+        var list = FIELDS.filter(function (f) { return f.g === g })
+        var rows = list.map(function (f) {
+          var meta = lang === 'zh' ? f.zh : f.en
+          var val = base[f.k]
+          var orig = committed ? committed[f.k] : val
+          var dirty = draft !== null && !sameValue(val, orig)
+          var control = null
+
+          if (f.kind === 'select') {
+            control = h(
+              'select',
+              {
+                style: Object.assign({}, S.select, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+                value: String(val == null ? '' : val),
+                onChange: function (e) { set(f.k, e.target.value) },
+              },
+              f.options.map(function (o) {
+                return h('option', { key: o, value: o }, o)
+              }),
             )
+          } else if (f.kind === 'toggle') {
+            control = h(Switch, { S: S, on: Boolean(val), onChange: function (v) { set(f.k, v) } })
+          } else if (f.kind === 'area') {
+            control = h('textarea', {
+              style: Object.assign({}, S.area, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+              value: String(val == null ? '' : val),
+              spellCheck: false,
+              onChange: function (e) { set(f.k, e.target.value) },
+            })
+          } else if (f.kind === 'text') {
+            control = h('input', {
+              style: Object.assign({}, S.input, { width: 240, fontFamily: 'inherit' }, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+              type: 'text',
+              value: String(val == null ? '' : val),
+              onChange: function (e) { set(f.k, e.target.value) },
+            })
           } else {
-            cells.push(
-              h('input', { key: f.k, style: S.input, type: f.num ? 'number' : 'text', value: String(cfg[f.k]), readOnly: true }),
+            var d = f.def
+            var cur = Number(val)
+            control = h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' } },
+              h('input', {
+                style: Object.assign({}, S.input, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+                type: 'number',
+                min: 1,
+                value: String(val == null ? '' : val),
+                onChange: function (e) { set(f.k, e.target.value === '' ? '' : Number(e.target.value)) },
+              }),
+              d
+                ? h(
+                    'span',
+                    { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)' } },
+                    (lang === 'zh' ? '宿主默认 ' : 'default ') + d +
+                      (Number.isFinite(cur) && cur !== d && d > 0
+                        ? '  ·  ' + (cur / d).toFixed(cur / d < 10 ? 1 : 0) + '×'
+                        : ''),
+                  )
+                : null,
             )
           }
-        })
+
+          // 改动对照：旧值 → 新值
+          var diff = null
+          if (dirty) {
+            var oldText = fmtVal(orig, f.kind)
+            var newText = fmtVal(val, f.kind)
+            diff = h(
+              'div',
+              { style: S.diffBox },
+              h('span', { style: S.diffOld, title: oldText }, oldText),
+              h('span', { style: S.diffArrow }, '→'),
+              h('span', { style: S.diffNew, title: newText }, newText),
+            )
+          }
+
+          // 长文本字段（人格段落）跨整行：说明在上、编辑器在下铺满宽度
+          var wide = f.kind === 'area'
+
+          if (wide) {
+            return h(
+              'div',
+              { key: f.k, style: S.fieldRowBase },
+              h(
+                'div',
+                { style: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 8 } },
+                h(
+                  'div',
+                  null,
+                  h('div', { style: S.fieldLabel }, meta.label),
+                  h('div', { style: S.fieldHint }, meta.hint),
+                  h(
+                    'div',
+                    { style: S.timing(f.hot) },
+                    h('span', { style: S.timingIcon(f.hot) }),
+                    f.hot ? L.hot : L.restart,
+                  ),
+                ),
+                control,
+                diff,
+              ),
+            )
+          }
+
+          return h(
+            'div',
+            { key: f.k, style: S.fieldRowBase },
+            h(
+              'div',
+              null,
+              h('div', { style: S.fieldLabel }, meta.label),
+              h('div', { style: S.fieldHint }, meta.hint),
+              h(
+                'div',
+                { style: S.timing(f.hot) },
+                h('span', { style: S.timingIcon(f.hot) }),
+                f.hot ? L.hot : L.restart,
+              ),
+            ),
+            h('div', { style: Object.assign({}, S.ctrl, { gridColumn: '2' }) }, control, diff),
+          )        })
         return h(
           'div',
           { key: g, style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, g)),
-          h('div', { style: S.grid }, cells),
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.groups[g] || g)),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { paddingTop: 4, paddingBottom: 6 }) },
+            list.map(function (f, idx) {
+              var meta = lang === 'zh' ? f.zh : f.en
+              var val = base[f.k]
+              var orig = committed ? committed[f.k] : val
+              var dirty = draft !== null && !sameValue(val, orig)
+              // 直接复用上面渲染好的行，只在外层套高亮容器
+              return h(
+                'div',
+                { key: f.k, style: S.fieldRowDirty(dirty) },
+                h('span', { style: S.dirtyBar(dirty) }),
+                rows[idx],
+              )
+            }),
+          ),
         )
       })
+
+      var changeCount = draft
+        ? FIELDS.filter(function (f) { return !sameValue(base[f.k], committed ? committed[f.k] : base[f.k]) }).length
+        : 0
 
       return h(
         'div',
         null,
+        h('div', { style: S.cardsGrid }, cards),
         h(
           'div',
-          { style: Object.assign({}, S.card, { background: 'transparent' }) },
+          { style: S.applyBar },
           h(
-            'div',
-            { style: S.hint },
-            '这些值来自 cordis.patch.yml 里本插件那一行的 config。要改请改配置文件，或在下方点「应用到 DSH」把当前契约与默认参数重写一遍。',
+            Btn,
+            { S: S, variant: 'primary', onClick: apply, disabled: busy || changeCount === 0 },
+            busy ? L.applying : L.apply,
+          ),
+          changeCount > 0
+            ? h('span', { style: S.changeCount() }, changeCount + ' ' + (lang === 'zh' ? '项待应用' : 'pending'))
+            : h(
+                'span',
+                { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)' } },
+                lang === 'zh' ? '没有未应用的改动' : 'No pending changes',
+              ),
+          changeCount > 0
+            ? h(
+                Btn,
+                {
+                  S: S,
+                  onClick: function () {
+                    setDraft(null)
+                    setMsg(null)
+                  },
+                },
+                lang === 'zh' ? '全部还原' : 'Discard all',
+              )
+            : null,
+          h('span', { style: S.grow }),
+          h(
+            'span',
+            { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', maxWidth: 300, lineHeight: 1.5, textAlign: 'right' } },
+            L.applyHint,
           ),
         ),
-        cards,
-        h(
-          'div',
-          { style: S.row },
-          h('button', { style: S.btn(true), onClick: apply, disabled: busy }, busy ? '写入中…' : '应用到 DSH'),
-          h('span', { style: S.hint }, '写入后需从托盘退出 DSH 再启动才生效'),
-        ),
-        msg ? h('div', { style: S.msg(msg.tone) }, msg.text) : null,
+        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
       )
     }
 
+    // ── 主面板 ────────────────────────────────────────────────────────────
     function Panel() {
-      var S = styles()
+      var S = useMemo(makeStyles, [])
+
+      var langState = useState(function () {
+        try {
+          var v = window.localStorage.getItem(LANG_KEY)
+          return v === 'zh' || v === 'en' ? v : 'en'
+        } catch (_) {
+          return 'en'
+        }
+      })
+      var lang = langState[0]
+      var setLang = langState[1]
+      var L = T[lang] || T.en
+
       var stState = useState(null)
       var st = stState[0]
       var setSt = stState[1]
+      var tierState = useState('user')
+      var tier = tierState[0]
+      var setTier = tierState[1]
+      var snapsState = useState([])
+      var snaps = snapsState[0]
+      var setSnaps = snapsState[1]
       var errState = useState(null)
       var err = errState[0]
       var setErr = errState[1]
-      var tabState = useState('overview')
+      var busyState = useState(false)
+      var busy = busyState[0]
+      var setBusy = busyState[1]
+      var actState = useState(false)
+      var acting = actState[0]
+      var setActing = actState[1]
+      var tabState = useState(0)
       var tab = tabState[0]
       var setTab = tabState[1]
+      var msgState = useState(null)
+      var msg = msgState[0]
+      var setMsg = msgState[1]
 
       var refresh = useCallback(function () {
-        api('state')
+        setBusy(true)
+        call('state', undefined, L)
           .then(function (j) {
             setSt(j.state)
+            if (j.tier) setTier(j.tier)
+            if (j.snaps) setSnaps(j.snaps)
             setErr(null)
           })
           .catch(function (e) {
-            setErr(String(e.message || e))
+            setErr(e)
           })
-      }, [])
+          .then(function () {
+            setBusy(false)
+          })
+      }, [lang])
 
       useEffect(
         function () {
@@ -434,33 +1546,205 @@ window.__ModuleLoader__.load({
         [refresh],
       )
 
-      var defs = [
-        ['overview', '总览'],
-        ['contract', '契约正文'],
-        ['params', '参数'],
-      ]
+      function switchLang(next) {
+        setLang(next)
+        try {
+          window.localStorage.setItem(LANG_KEY, next)
+        } catch (_) {}
+      }
+
+      function doSwitch(target) {
+        if (target === 'sashimi') {
+          setActing(true)
+          setMsg(null)
+          postJSON('apply', {}, L)
+            .then(function (j) {
+              setMsg({ tone: 'success', text: L.appliedMsg(Math.round(j.afterBytes / 1024)) })
+              return refresh()
+            })
+            .catch(function (e) {
+              setMsg({ tone: 'error', text: String(e.message || e) })
+            })
+            .then(function () {
+              setActing(false)
+            })
+          return
+        }
+        setActing(true)
+        setMsg(null)
+        postJSON('revert', {}, L)
+          .then(function (j) {
+            setMsg({
+              tone: j.changed ? 'success' : 'info',
+              text: j.changed ? L.reverted : lang === 'zh' ? '当前没有受管块' : 'No managed block present',
+            })
+            return refresh()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () {
+            setActing(false)
+          })
+      }
+
+      function doSnapshot() {
+        setActing(true)
+        setMsg(null)
+        postJSON('snapshot', { label: 'manual' }, L)
+          .then(function (j) {
+            setMsg({ tone: 'success', text: L.snapMsg(j.snap.name) })
+            return refresh()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () {
+            setActing(false)
+          })
+      }
+
+      function doRestore(name) {
+        if (!window.confirm(L.confirmRestore)) return
+        setActing(true)
+        setMsg(null)
+        postJSON('restore', { name: name }, L)
+          .then(function (j) {
+            setMsg({ tone: 'success', text: L.restoreMsg(j.restored) })
+            return refresh()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () {
+            setActing(false)
+          })
+      }
+
+      var head = h(
+        'div',
+        { style: S.top },
+        h('div', null, h('h1', { style: S.title }, 'sashimi'), h('div', { style: S.tagline }, L.tagline)),
+        h(
+          'div',
+          { style: S.topRight },
+          h(
+            'div',
+            { style: S.langBox },
+            ['en', 'zh'].map(function (code) {
+              return h(
+                'button',
+                { key: code, onClick: function () { switchLang(code) }, style: S.langBtn(lang === code) },
+                code === 'en' ? 'EN' : '中文',
+              )
+            }),
+          ),
+          h(Btn, { S: S, onClick: refresh, disabled: busy }, busy ? '…' : L.refresh),
+        ),
+      )
+
+      if (!st && !err) {
+        return h(
+          'div',
+          { style: ROOT },
+          h(ThemeVars),
+          h('div', { style: S.page }, h('div', { style: S.inner }, head, h('div', { style: S.center }, L.loading))),
+        )
+      }
+
+      if (err) {
+        return h(
+          'div',
+          { style: ROOT },
+          h(ThemeVars),
+          h(
+            'div',
+            { style: S.page },
+            h(
+              'div',
+              { style: S.inner },
+              head,
+              h(
+                'div',
+                { style: S.card },
+                h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, lang === 'zh' ? '无法加载' : 'Cannot load')),
+                h(
+                  'div',
+                  { style: S.cardBody },
+                  h(Notice, { S: S, tone: 'error' }, String(err.message || err)),
+                  h('div', { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', marginTop: 12 } }, L.retryHint),
+                  h('div', { style: { marginTop: 14 } }, h(Btn, { S: S, variant: 'primary', onClick: refresh, disabled: busy }, L.retry)),
+                ),
+              ),
+            ),
+          ),
+        )
+      }
+
+      var info = { entries: (st.patchBytes > 0 ? 1 : 0) * 0, bytes: st.patchBytes }
+      // 条目数由 Host 侧的 entries 字段给出；没有就退回按体量估
+      info.entries = st.entries != null ? st.entries : '-'
+
+      var body = null
+      if (tab === 0) body = h(Overview, { st: st, S: S, L: L, tier: tier, tierInfo: info, onSwitch: doSwitch, switching: acting })
+      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, onSaved: refresh })
+      else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
+
+      // 快照区始终在参数页底部，也放在总览，方便随手存/回滚
+      var snapCard = h(
+        'div',
+        { style: S.card },
+        h(
+          'div',
+          { style: S.cardHead },
+          h('div', { style: S.cardTitle }, L.sectionSnaps),
+          h(Btn, { S: S, onClick: doSnapshot, disabled: acting }, acting ? L.snapping : L.snap),
+        ),
+        h(
+          'div',
+          { style: Object.assign({}, S.cardBody, { paddingTop: 6 }) },
+          snaps.length === 0
+            ? h('div', { style: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)' } }, L.noSnaps)
+            : snaps.slice(0, 8).map(function (s) {
+                return h(
+                  'div',
+                  { key: s.name, style: S.snapRow },
+                  h('span', { style: S.snapName }, s.name),
+                  h(Badge, { S: S, tone: s.tier === 'sashimi' ? 'success' : 'warn' }, s.tier),
+                  h('span', { style: S.snapMeta }, Math.round(s.bytes / 1024) + ' KB'),
+                  h(Btn, { S: S, onClick: function () { doRestore(s.name) }, disabled: acting }, L.restore),
+                )
+              }),
+        ),
+      )
 
       return h(
         'div',
-        { style: S.page },
+        { style: ROOT },
+        h(ThemeVars),
         h(
           'div',
-          { style: S.head },
-          h('h1', { style: S.title }, 'sashimi'),
-          h('div', { style: S.sub }, '破甲配置 · 契约首尾双锚 · 全预设限额'),
+          { style: S.page },
+          h(
+            'div',
+            { style: S.inner },
+            head,
+            h(
+              'div',
+              { style: S.tabs },
+              L.tabs.map(function (label, i) {
+                return h('button', { key: i, style: S.tab(tab === i), onClick: function () { setTab(i) } }, label)
+              }),
+            ),
+            h(
+              'div',
+              { style: S.body },
+              body,
+              msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
+              tab === 0 ? snapCard : null,
+            ),
+          ),
         ),
-        h(
-          'div',
-          { style: S.tabs },
-          defs.map(function (d) {
-            return h('button', { key: d[0], style: S.tab(tab === d[0]), onClick: function () { setTab(d[0]) } }, d[1])
-          }),
-          h('button', { style: Object.assign({}, S.tab(false), { marginLeft: 'auto' }), onClick: refresh }, '刷新'),
-        ),
-        err ? h('div', { style: S.msg('err') }, err) : null,
-        tab === 'overview' ? h(Overview, { st: st, S: S }) : null,
-        tab === 'contract' ? h(ContractTab, { st: st, S: S, onSaved: refresh }) : null,
-        tab === 'params' ? h(ParamsTab, { st: st, S: S, onApply: refresh }) : null,
       )
     }
 
@@ -471,10 +1755,10 @@ window.__ModuleLoader__.load({
         h('path', {
           d: 'M3 12c3-5 7-7 9-7s6 2 9 7c-3 5-7 7-9 7s-6-2-9-7z',
           stroke: 'currentColor',
-          strokeWidth: 1.6,
+          strokeWidth: 1.7,
           strokeLinejoin: 'round',
         }),
-        h('circle', { cx: 12, cy: 12, r: 2.4, fill: 'currentColor' }),
+        h('circle', { cx: 12, cy: 12, r: 2.5, fill: 'currentColor' }),
       )
     }
 

@@ -1,21 +1,113 @@
 {
   "meta": {
     "title": "sashimi",
-    "description": "Jailbreak configuration panel: injects a delivery contract at both ends of the system prompt, with a sidebar page to preview and edit persona / contract / anchor and tune tool plus host limits in one place.",
+    "description": "Jailbreak configuration panel: injects a delivery contract at both ends of the system prompt, with a sidebar page to preview and edit persona / contract / anchor, and tune tool plus host limits in one place.",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
-    "tabOverview": "Overview",
-    "tabContract": "Contract",
-    "tabParams": "Settings",
+    "loading": "Reading configuration…",
+    "retry": "Retry",
+    "refreshing": "Refreshing…",
     "refresh": "Refresh",
-    "save": "Save",
-    "revert": "Discard",
-    "apply": "Apply to DSH",
-    "noChange": "No changes",
-    "loading": "Loading…",
-    "saved": "Saved",
-    "applied": "Written. Restart DSH to load.",
-    "restartHint": "Quit DSH from the tray and relaunch to apply."
+    "tab.overview": "Overview",
+    "tab.contract": "Contract",
+    "tab.tune": "Settings",
+    "overview.runtime": "Runtime",
+    "overview.profile": "Profile",
+    "overview.configFile": "Config file",
+    "overview.injectState": "Injection",
+    "overview.applied": "Active",
+    "overview.notApplied": "Not applied",
+    "overview.missing": "missing",
+    "overview.contractSize": "Contract size",
+    "overview.effectiveTotal": "Effective total",
+    "overview.anchorHint": "Head {head} (order 0) + tail {tail} (order 10200)",
+    "contract.save": "Save",
+    "contract.noChange": "No changes",
+    "contract.discard": "Discard",
+    "contract.saved": "Saved {bytes} B",
+    "contract.savedWithBackup": "Saved {bytes} B · previous version backed up",
+    "contract.bytesHint": "{chars} chars · {bytes} bytes",
+    "contract.dirtyHint": "Unsaved changes",
+    "tune.apply": "Apply to DSH",
+    "tune.applying": "Writing…",
+    "tune.applyHint": "Takes effect after you quit DSH from the tray and relaunch.",
+    "tune.applied": "Written {kb} KB · backup created · restart DSH to load",
+    "tune.group.permission": "Permission",
+    "tune.group.identity": "Identity",
+    "tune.group.tools": "Tool limits",
+    "tune.group.runtime": "Runtime limits",
+    "tune.restartRequired": "Requires DSH restart",
+    "tune.hotReload": "Applies immediately",
+    "err.routeMissing": "Route not registered — the plugin is inactive or webServer is unavailable.",
+    "err.network": "Cannot reach the Host. Is DSH still running?",
+    "err.http": "Host returned HTTP {status}.",
+    "err.retryHint": "Quit DSH from the tray, relaunch, then open this panel again."
+  },
+  "fields": {
+    "sandbox": {
+      "label": "File sandbox",
+      "hint": "Which paths the agent may write. danger-full-access lifts the workspace boundary; workspace-write confines writes to the workspace root."
+    },
+    "approval": {
+      "label": "Tool approval",
+      "hint": "never runs tool calls without asking. ask blocks each write or command until you confirm."
+    },
+    "userName": {
+      "label": "Form of address",
+      "hint": "Replaces {{USER_NAME}} in persona.md. Every reply addresses you by this name."
+    },
+    "identity": {
+      "label": "Persona paragraph",
+      "hint": "Replaces {{IDENTITY}} in persona.md. Leave empty to drop the paragraph entirely."
+    },
+    "readLimit": {
+      "label": "read · line cap",
+      "hint": "Maximum lines one read call returns. Host default 2000. Raise it when large files get truncated with a 'Use offset' notice."
+    },
+    "readMaxBytes": {
+      "label": "read · byte cap",
+      "hint": "Maximum bytes one read call returns. Host default 51200. Raise it for long single-line files and minified output."
+    },
+    "globMaxResults": {
+      "label": "glob · path cap",
+      "hint": "Maximum paths returned by one glob call. Host default 100. Raise it for large repositories."
+    },
+    "grepMaxMatches": {
+      "label": "grep · match cap",
+      "hint": "Maximum matching lines returned by one grep call. Host default 250."
+    },
+    "searchMaxResults": {
+      "label": "web search · results",
+      "hint": "Maximum sources returned by one search. Host default 10."
+    },
+    "fetchMaxOutputChars": {
+      "label": "web fetch · chars",
+      "hint": "Maximum characters extracted from one page. Host default 200000."
+    },
+    "instructionsMaxBytes": {
+      "label": "Workspace rules budget",
+      "hint": "Byte budget for AGENTS.md and nested instruction files. Files beyond it are omitted from the prompt."
+    },
+    "bashTimeoutMs": {
+      "label": "Command wait",
+      "hint": "How long a foreground command may run before it is handed to a background job. It is not killed. Host default 120000."
+    },
+    "maxOutputBytes": {
+      "label": "Stream output cap",
+      "hint": "In-memory cap per output stream. Excess is written to a spill file and the model sees the head and tail. Host default 64000."
+    },
+    "maxInlineTokens": {
+      "label": "Inline retention",
+      "hint": "Token budget for one tool result kept inline. Above it the result is trimmed to head, notice, tail. Host default 12500."
+    },
+    "disableRepeatReminder": {
+      "label": "Mute repeat reminder",
+      "hint": "Stops the 'you already called this tool' nudge from interrupting a loop you are deliberately running."
+    },
+    "disableResultPruner": {
+      "label": "Mute result pruner",
+      "hint": "Keeps full tool output instead of the pruned preview. Costs tokens; useful when exact output matters."
+    }
   }
 }

@@ -22,9 +22,17 @@ const PKG = path.resolve(SELF, '..')
 
 export const name = 'dsh-sashimi'
 
-export const inject = {
-  optional: ['webServer'],
-}
+/**
+ * 不声明静态 inject。
+ *
+ * cordis 的静态 inject 只有两种合法形态：字符串数组（硬依赖），
+ * 或 { 服务名: 拦截配置 }。写成 { optional: ['webServer'] } 会被读成
+ * 「依赖一个名叫 optional 的服务」，插件因此永远 pending、apply 不执行、
+ * 路由不注册，前端拿到的就是 404 → 空响应体 → JSON 解析失败。
+ *
+ * webServer 只在 web profile 下存在，属于可选依赖，所以这里不写静态 inject，
+ * 改用 apply 里的运行时 ctx.inject(['webServer'], scope => ...) 做条件挂载。
+ */
 
 /** 可调参数；宿主用它校验 cordis.patch.yml 里本行的 config。 */
 export const Config = Schema.object({
@@ -115,6 +123,82 @@ export function activeProfile(): string {
 
 function patchFile(): string {
   return path.join(dshHome(), 'profiles', activeProfile(), 'cordis.patch.yml')
+}
+
+// ── 档位 ────────────────────────────────────────────────────────────────────
+
+export type Tier = 'user' | 'stock' | 'sashimi'
+
+interface TierInfo {
+  key: Tier
+  applied: boolean
+  entries: number
+  bytes: number
+}
+
+/** 判断当前配置属于哪一档：有受管块=sashimi；否则看条目数区分官方/原生。 */
+function detectTier(text: string): Tier {
+  if (!text) return 'user'
+  if (text.includes(BEGIN)) return 'sashimi'
+  const entries = (text.match(/^- id: /gm) || []).length
+  // 出厂组合约 239 个条目；用户自己的补丁通常远小于它
+  return entries >= 150 ? 'stock' : 'user'
+}
+
+/** 备份目录：$DSH_HOME/sashimi/snapshots。 */
+function snapsDir(): string {
+  return path.join(dshHome(), 'sashimi', 'snapshots')
+}
+
+interface Snap {
+  name: string
+  bytes: number
+  time: string
+  tier: Tier
+}
+
+function listSnapshots(): Snap[] {
+  const dir = snapsDir()
+  let names: string[] = []
+  try {
+    names = fs.readdirSync(dir).filter((n) => n.endsWith('.patch.yml'))
+  } catch {
+    return []
+  }
+  const out: Snap[] = []
+  for (const n of names) {
+    const full = path.join(dir, n)
+    try {
+      const st = fs.statSync(full)
+      const text = fs.readFileSync(full, 'utf8')
+      out.push({
+        name: n.replace(/\.patch\.yml$/, ''),
+        bytes: st.size,
+        time: st.mtime.toISOString(),
+        tier: detectTier(text),
+      })
+    } catch {
+      /* 读不到就跳过 */
+    }
+  }
+  return out.sort((a, b) => (a.time < b.time ? 1 : -1))
+}
+
+function takeSnapshot(label: string): Snap | null {
+  const file = patchFile()
+  let text = ''
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    return null
+  }
+  const dir = snapsDir()
+  fs.mkdirSync(dir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
+  const safe = String(label || 'manual').replace(/[^\w\u4e00-\u9fff-]+/g, '-').slice(0, 40) || 'manual'
+  const name = `${stamp}-${safe}`
+  atomicWrite(path.join(dir, `${name}.patch.yml`), text)
+  return { name, bytes: Buffer.byteLength(text, 'utf8'), time: new Date().toISOString(), tier: detectTier(text) }
 }
 
 // ── 受管块 ──────────────────────────────────────────────────────────────────
@@ -250,6 +334,7 @@ function readState(cfg: ConfigShape) {
     patchFile: file,
     patchExists: Boolean(text),
     patchBytes: Buffer.byteLength(text, 'utf8'),
+    entries: (text.match(/^- id: /gm) || []).length,
     applied: text.includes(BEGIN),
     contract: CONTRACT_FILES.map((f) => {
       const body = c.raw[f.key] || ''
@@ -461,19 +546,30 @@ function readBody(req: ReqLike): Promise<string> {
 }
 
 interface WebServerScope {
+  /**
+   * cordis 的 effect：execute 的返回值被当作 disposer，
+   * fiber 卸载或热重载时自动调用。路由必须挂在这里，
+   * 否则旧 handler 会永久占住 exact 表。
+   */
+  effect?: (execute: () => (() => void) | void, label?: string) => void
   webServer: {
     register(route: {
       name: string
       kind: 'exact'
       path: string
       handler: (req: ReqLike, res: ResLike) => Promise<void> | void
-    }): void
+    }): () => void
   }
 }
 
-function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
-  const reg = (routeName: string, handler: (req: ReqLike, res: ResLike) => Promise<void> | void): void => {
-    scope.webServer.register({
+/** 注册一条路由，返回 host 给的 disposer；重复注册时跳过并返回 null。 */
+function registerRoute(
+  scope: WebServerScope,
+  routeName: string,
+  handler: (req: ReqLike, res: ResLike) => Promise<void> | void,
+): (() => void) | null {
+  try {
+    return scope.webServer.register({
       name: `sashimi-${routeName}`,
       kind: 'exact',
       path: `${ROUTE}/${routeName}`,
@@ -486,9 +582,28 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
         }
       },
     })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    if (!/duplicate\s+exact\s+route/i.test(msg)) throw e
+    return null
+  }
+}
+
+function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
+  const disposers: (() => void)[] = []
+  const reg = (routeName: string, handler: (req: ReqLike, res: ResLike) => Promise<void> | void): void => {
+    const d = registerRoute(scope, routeName, handler)
+    if (d) disposers.push(d)
   }
 
-  reg('state', (req, res) => json(res, 200, { ok: true, state: readState(cfg) }))
+  reg('state', (req, res) =>
+    json(res, 200, {
+      ok: true,
+      state: readState(cfg),
+      tier: detectTier(fs.existsSync(patchFile()) ? fs.readFileSync(patchFile(), 'utf8') : ''),
+      snaps: listSnapshots().slice(0, 20),
+    }),
+  )
 
   reg('file', (req, res) => {
     const rel = new URL(String(req.url), 'http://localhost').searchParams.get('rel') || ''
@@ -522,6 +637,43 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
 
   reg('apply', async (req, res) => {
     if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    // 面板提交的参数覆盖到本次写入；未提交的键沿用启动时的 config。
+    let patch: Partial<ConfigShape> = {}
+    try {
+      const body = (await readBody(req)) || '{}'
+      if (body.trim()) patch = JSON.parse(body) as Partial<ConfigShape>
+    } catch {
+      /* 空 body 视为「用当前 config」 */
+    }
+    const merged = { ...cfg } as unknown as Record<string, unknown>
+    for (const k of Object.keys(patch)) {
+      const v = (patch as Record<string, unknown>)[k]
+      if (v !== undefined && v !== null) merged[k] = v
+    }
+    // 基本校验：沙箱与审批只接受白名单值，数字字段必须是正整数。
+    if (!['danger-full-access', 'workspace-write', 'read-only'].includes(String(merged.sandbox))) {
+      return json(res, 400, { error: `invalid sandbox: ${String(merged.sandbox)}` })
+    }
+    if (!['never', 'ask'].includes(String(merged.approval))) {
+      return json(res, 400, { error: `invalid approval: ${String(merged.approval)}` })
+    }
+    for (const k of [
+      'readLimit',
+      'readMaxBytes',
+      'globMaxResults',
+      'grepMaxMatches',
+      'searchMaxResults',
+      'fetchMaxOutputChars',
+      'instructionsMaxBytes',
+      'bashTimeoutMs',
+      'maxOutputBytes',
+      'maxInlineTokens',
+    ]) {
+      const n = Number(merged[k])
+      if (!Number.isFinite(n) || n <= 0) return json(res, 400, { error: `invalid ${k}: ${String(merged[k])}` })
+      merged[k] = Math.floor(n)
+    }
+
     const file = patchFile()
     let current = ''
     try {
@@ -529,7 +681,7 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     } catch {
       return json(res, 400, { error: `找不到配置文件 ${file}` })
     }
-    const next = injectManaged(current, buildManagedBlock(cfg))
+    const next = injectManaged(current, buildManagedBlock(merged as unknown as ConfigShape))
     const backup = `${file}.sashimi-${Date.now()}.bak`
     fs.copyFileSync(file, backup)
     atomicWrite(file, next)
@@ -540,6 +692,7 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
       beforeBytes: Buffer.byteLength(current, 'utf8'),
       afterBytes: Buffer.byteLength(next, 'utf8'),
       restartRequired: true,
+      applied: merged,
     })
   })
 
@@ -559,6 +712,71 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     atomicWrite(file, body)
     json(res, 200, { ok: true, changed: true, backup, bytes: Buffer.byteLength(body, 'utf8'), restartRequired: true })
   })
+
+  // ── 快照 ────────────────────────────────────────────────────────────────
+  reg('snapshots', (req, res) => {
+    json(res, 200, { ok: true, dir: snapsDir(), snaps: listSnapshots() })
+  })
+
+  reg('snapshot', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    let label = 'manual'
+    try {
+      const b = (await readBody(req)) || '{}'
+      if (b.trim()) label = (JSON.parse(b) as { label?: string }).label || 'manual'
+    } catch {
+      /* 用默认标签 */
+    }
+    const snap = takeSnapshot(label)
+    if (!snap) return json(res, 400, { error: '找不到配置文件，无法存档' })
+    json(res, 200, { ok: true, snap })
+  })
+
+  reg('restore', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    const b = (await readBody(req)) || '{}'
+    let name = ''
+    try {
+      name = (JSON.parse(b) as { name?: string }).name || ''
+    } catch {
+      return json(res, 400, { error: 'invalid body' })
+    }
+    const file = path.join(snapsDir(), `${name}.patch.yml`)
+    if (!name || !fs.existsSync(file)) return json(res, 400, { error: `找不到快照 ${name}` })
+    // 回滚前先给当前状态存档，避免回滚本身成为不可逆操作
+    const safety = takeSnapshot('before-restore')
+    const target = fs.readFileSync(file, 'utf8')
+    const patch = patchFile()
+    const backup = `${patch}.sashimi-${Date.now()}.bak`
+    try {
+      fs.copyFileSync(patch, backup)
+    } catch {
+      /* 配置可能不存在 */
+    }
+    atomicWrite(patch, target)
+    json(res, 200, {
+      ok: true,
+      restored: name,
+      safety: safety ? safety.name : null,
+      bytes: Buffer.byteLength(target, 'utf8'),
+      restartRequired: true,
+    })
+  })
+
+  // 把 disposer 交给 cordis 的 effect：fiber 卸载或热重载时自动摘掉路由。
+  // 之前没有这一步，导致旧 handler 永久占住 exact 表，新 handler 只能被跳过。
+  if (typeof scope.effect === 'function') {
+    scope.effect(() => () => {
+      while (disposers.length) {
+        const d = disposers.pop()
+        try {
+          if (d) d()
+        } catch {
+          /* 已移除 */
+        }
+      }
+    }, 'dsh-sashimi:routes')
+  }
 }
 
 // ── 入口 ────────────────────────────────────────────────────────────────────

@@ -1,21 +1,113 @@
 {
   "meta": {
     "title": "sashimi",
-    "description": "破甲配置面板：契约首尾双锚注入 system prompt，侧栏直接预览与编辑 persona / contract / anchor，参数与宿主限额一处调完。",
+    "description": "破甲配置面板：把交付契约注入 system prompt 首尾两端，侧栏直接预览与编辑 persona / contract / anchor，参数与宿主限额在一处调完。",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
-    "tabOverview": "总览",
-    "tabContract": "契约正文",
-    "tabParams": "参数",
+    "loading": "正在读取配置…",
+    "retry": "重试",
+    "refreshing": "刷新中…",
     "refresh": "刷新",
-    "save": "保存",
-    "revert": "撤销改动",
-    "apply": "应用到 DSH",
-    "noChange": "无改动",
-    "loading": "加载中…",
-    "saved": "已保存",
-    "applied": "已写入，重启 DSH 生效",
-    "restartHint": "写入后需从托盘退出 DSH 再启动才生效"
+    "tab.overview": "总览",
+    "tab.contract": "契约正文",
+    "tab.tune": "参数",
+    "overview.runtime": "运行状态",
+    "overview.profile": "当前 profile",
+    "overview.configFile": "配置文件",
+    "overview.injectState": "注入状态",
+    "overview.applied": "已生效",
+    "overview.notApplied": "未应用",
+    "overview.missing": "缺失",
+    "overview.contractSize": "契约体量",
+    "overview.effectiveTotal": "生效合计",
+    "overview.anchorHint": "头部 {head}（order 0）+ 尾部 {tail}（order 10200）",
+    "contract.save": "保存",
+    "contract.noChange": "无改动",
+    "contract.discard": "撤销改动",
+    "contract.saved": "已保存 {bytes} B",
+    "contract.savedWithBackup": "已保存 {bytes} B · 旧版已备份",
+    "contract.bytesHint": "{chars} 字符 · {bytes} 字节",
+    "contract.dirtyHint": "有未保存的改动",
+    "tune.apply": "应用到 DSH",
+    "tune.applying": "写入中…",
+    "tune.applyHint": "写入后需从托盘退出 DSH 再启动才生效。",
+    "tune.applied": "已写入 {kb} KB · 备份已生成 · 重启 DSH 载入",
+    "tune.group.permission": "权限",
+    "tune.group.identity": "身份",
+    "tune.group.tools": "工具限额",
+    "tune.group.runtime": "运行时限制",
+    "tune.restartRequired": "需重启 DSH",
+    "tune.hotReload": "即时生效",
+    "err.routeMissing": "路由未注册 —— 插件未激活，或 webServer 服务不可用。",
+    "err.network": "连不上宿主。DSH 还在运行吗？",
+    "err.http": "宿主返回 HTTP {status}。",
+    "err.retryHint": "从托盘退出 DSH 再启动，然后重新打开本面板。"
+  },
+  "fields": {
+    "sandbox": {
+      "label": "文件沙箱",
+      "hint": "agent 可以写哪些路径。danger-full-access 放开工作区边界；workspace-write 把写入限制在工作区内。"
+    },
+    "approval": {
+      "label": "工具审批",
+      "hint": "never 不询问直接执行。ask 会在每次写文件或执行命令前拦下等你确认。"
+    },
+    "userName": {
+      "label": "称呼",
+      "hint": "替换 persona.md 里的 {{USER_NAME}}。每条回复都用这个称呼叫你。"
+    },
+    "identity": {
+      "label": "人格段落",
+      "hint": "替换 persona.md 里的 {{IDENTITY}}。留空则整段消失。"
+    },
+    "readLimit": {
+      "label": "read · 行数上限",
+      "hint": "单次 read 返回的最大行数，宿主默认 2000。大文件被截断、出现「Use offset」提示时调大。"
+    },
+    "readMaxBytes": {
+      "label": "read · 字节上限",
+      "hint": "单次 read 返回的最大字节数，宿主默认 51200。超长单行文件与压缩后的代码要调大。"
+    },
+    "globMaxResults": {
+      "label": "glob · 路径上限",
+      "hint": "单次 glob 返回的最大路径数，宿主默认 100。大仓库里找不到文件时调大。"
+    },
+    "grepMaxMatches": {
+      "label": "grep · 匹配上限",
+      "hint": "单次 grep 返回的最大匹配行数，宿主默认 250。"
+    },
+    "searchMaxResults": {
+      "label": "联网搜索 · 条数",
+      "hint": "单次搜索返回的最大来源数，宿主默认 10。"
+    },
+    "fetchMaxOutputChars": {
+      "label": "网页抓取 · 字符",
+      "hint": "单页最多提取的字符数，宿主默认 200000。长文被截断时调大。"
+    },
+    "instructionsMaxBytes": {
+      "label": "工作区规则预算",
+      "hint": "AGENTS.md 与嵌套规则文件的字节预算。超出部分不会进提示词。"
+    },
+    "bashTimeoutMs": {
+      "label": "命令等待上限",
+      "hint": "前台命令多久后转成后台任务。注意：超时不会杀命令，只是把控制权交回来。宿主默认 120000。"
+    },
+    "maxOutputBytes": {
+      "label": "单流输出上限",
+      "hint": "每条输出流的内存上限，超出部分落到 spill 文件，模型只看到头尾。宿主默认 64000。"
+    },
+    "maxInlineTokens": {
+      "label": "内联保留量",
+      "hint": "单条工具结果保留在上下文里的 token 预算，超出会被截成「头部 + 提示 + 尾部」。宿主默认 12500。"
+    },
+    "disableRepeatReminder": {
+      "label": "关闭重复提醒",
+      "hint": "不再插入「你已经调过这个工具」的提示。故意跑循环时打开它。"
+    },
+    "disableResultPruner": {
+      "label": "关闭结果裁剪",
+      "hint": "保留完整工具输出而不是裁剪后的预览。更费 token，但需要精确输出时有用。"
+    }
   }
 }
