@@ -514,16 +514,39 @@ function json(res: ResLike, code: number, data: unknown): void {
   res.end(JSON.stringify(data))
 }
 
+/**
+ * 只接受本机回环来的请求。
+ *
+ * 三层判定，逐层收窄：
+ *  1. Host 必须是回环地址——挡 DNS rebinding（攻击者域名解析到 127.0.0.1 时
+ *     Host 头仍是攻击者域名，这里直接拒绝）。
+ *  2. 有 Origin 就必须是回环；没有 Origin 的 GET 放行（同源导航、favicon 等）。
+ *  3. 写操作（POST）额外要求自定义头 `x-sashimi`。浏览器给跨站请求带这个头
+ *     必须先过 CORS 预检，而本服务不回应预检，所以跨站的表单提交、<img>、
+ *     no-cors fetch 全部落在门外——它们发不出这个头。
+ *
+ * 第 3 条是必需的：只靠 Origin 会漏掉不带 Origin 的跨站简单请求。
+ */
 function isTrusted(req: ReqLike): boolean {
   const host = String(req.headers.host || '')
   if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false
+
   const origin = req.headers.origin
-  if (!origin) return true
-  try {
-    return /^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(String(origin)).hostname)
-  } catch {
-    return false
+  if (origin) {
+    try {
+      if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(new URL(String(origin)).hostname)) return false
+    } catch {
+      return false
+    }
   }
+
+  if (req.method === 'POST') {
+    if (String(req.headers['x-sashimi'] || '') !== '1') return false
+    const ct = String(req.headers['content-type'] || '')
+    if (!/^application\/json\b/i.test(ct)) return false
+  }
+
+  return true
 }
 
 function readBody(req: ReqLike): Promise<string> {
@@ -574,6 +597,13 @@ function registerRoute(
       kind: 'exact',
       path: `${ROUTE}/${routeName}`,
       handler: async (req, res) => {
+        // 预检一律不放行：本服务只服务自己的页面，没有任何跨源用途。
+        // 拒绝预检 = 浏览器不会把带 x-sashimi 的跨站请求发出去。
+        if (req.method === 'OPTIONS') {
+          res.writeHead(405, { 'cache-control': 'no-store' })
+          res.end()
+          return
+        }
         if (!isTrusted(req)) return json(res, 403, { error: 'untrusted origin' })
         try {
           return await handler(req, res)

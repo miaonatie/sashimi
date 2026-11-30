@@ -365,7 +365,13 @@ window.__ModuleLoader__.load({
     var postJSON = function (name, payload, L) {
       return call(
         name,
-        { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload || {}) },
+        {
+          method: 'POST',
+          // x-sashimi 是服务端认定的写标记，同时把请求推进 CORS 预检范畴，
+          // 跨站页面因此无法伪造写请求（它们过不了预检）。
+          headers: { 'content-type': 'application/json', 'x-sashimi': '1' },
+          body: JSON.stringify(payload || {}),
+        },
         L,
       )
     }

@@ -80,12 +80,12 @@ function makeRes() {
   }
 }
 
-function makeReq(url, method = 'GET', body = null) {
+function makeReq(url, method = 'GET', body = null, headers = null) {
   const handlers = {}
   return {
     url,
     method,
-    headers: { host: '127.0.0.1:64997' },
+    headers: Object.assign({ host: '127.0.0.1:64997' }, headers || {}),
     on(ev, cb) {
       handlers[ev] = cb
     },
@@ -95,6 +95,17 @@ function makeReq(url, method = 'GET', body = null) {
       if (handlers.end) handlers.end()
     },
   }
+}
+
+/** 合法的写请求：本机 + JSON + x-sashimi 标记，三样齐全才能过。 */
+function makePost(url, payload, headers = null) {
+  const body = JSON.stringify(payload || {})
+  return makeReq(
+    url,
+    'POST',
+    body,
+    Object.assign({ 'content-type': 'application/json', 'x-sashimi': '1' }, headers || {}),
+  )
 }
 
 async function hit(routePath, req) {
@@ -149,11 +160,43 @@ console.log('\n=== 路径白名单（应 400）===')
 
 console.log('\n=== apply 非法参数（应 400）===')
 {
-  const body = JSON.stringify({ sandbox: 'not-a-mode' })
-  const req = makeReq('/sashimi/api/apply', 'POST', body)
-  const res = await hit('/sashimi/api/apply', req)
+  const res = await hit('/sashimi/api/apply', makePost('/sashimi/api/apply', { sandbox: 'not-a-mode' }))
   console.log('HTTP:', res.statusCode, res.statusCode === 400 ? '✓ 拒绝' : '✗ 竟然通过')
   console.log('  ', res.body.slice(0, 100))
+}
+
+// ── 跨站防护 ────────────────────────────────────────────────────────────
+// 维护者会统一给条目补一条「HTTP 路由无权限校验」的披露。下面是自查，
+// 每一格都对应一个真实的跨站攻击面，全部必须被拒。
+console.log('\n=== 跨站防护（全部应 403 / 405）===')
+{
+  const cases = [
+    ['外站 Origin（CSRF）', '/sashimi/api/apply', makePost('/sashimi/api/apply', {}, { origin: 'https://evil.example' }), 403],
+    ['外站 Origin 读路由', '/sashimi/api/state', makeReq('/sashimi/api/state', 'GET', null, { origin: 'https://evil.example' }), 403],
+    ['DNS rebinding（Host 是外站域名）', '/sashimi/api/state', makeReq('/sashimi/api/state', 'GET', null, { host: 'evil.example' }), 403],
+    ['无 x-sashimi 头（简单请求伪造）', '/sashimi/api/apply', makeReq('/sashimi/api/apply', 'POST', '{}', { 'content-type': 'application/json' }), 403],
+    ['表单型 content-type（跨站表单）', '/sashimi/api/apply', makeReq('/sashimi/api/apply', 'POST', '{}', { 'content-type': 'text/plain', 'x-sashimi': '1' }), 403],
+    ['预检 OPTIONS', '/sashimi/api/apply', makeReq('/sashimi/api/apply', 'OPTIONS'), 405],
+  ]
+  let bad = 0
+  for (const [label, routePath, req, want] of cases) {
+    const res = await hit(routePath, req)
+    const ok = res.statusCode === want
+    if (!ok) bad++
+    console.log(' ', ok ? '✓' : '✗', label.padEnd(34), 'HTTP', res.statusCode, ok ? '' : `(期望 ${want})`)
+  }
+  if (bad > 0) {
+    console.error(`\n✗ ${bad} 项跨站防护未生效`)
+    process.exit(1)
+  }
+}
+
+console.log('\n=== 正常 POST 不被误伤 ===')
+{
+  // revert 是无副作用的写路由（无快照时直接返回），用它确认合法请求仍通
+  const res = await hit('/sashimi/api/revert', makePost('/sashimi/api/revert', {}))
+  console.log('HTTP:', res.statusCode, res.statusCode !== 403 ? '✓ 放行' : '✗ 被误拦')
+  if (res.statusCode === 403) process.exit(1)
 }
 
 console.log('\n✓ 离线验证全部通过')
