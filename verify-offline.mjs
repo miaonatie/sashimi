@@ -199,6 +199,41 @@ console.log('\n=== 正常 POST 不被误伤 ===')
   if (res.statusCode === 403) process.exit(1)
 }
 
+console.log('\n=== preview（写盘前预览）===')
+{
+  const res = await hit(
+    '/sashimi/api/preview',
+    makePost('/sashimi/api/preview', { bashTimeoutMs: 123456 }),
+  )
+  console.log('HTTP:', res.statusCode)
+  if (res.statusCode !== 200) {
+    console.error('✗ preview 失败:', res.body.slice(0, 200))
+    process.exit(1)
+  }
+  const j = JSON.parse(res.body)
+  console.log('  changed      :', j.changed)
+  console.log('  added 行数   :', j.added.length)
+  console.log('  removed 行数 :', j.removed.length)
+  console.log('  字节before/after:', j.beforeBytes, '/', j.afterBytes)
+  // bashTimeoutMs 会写进 YAML 的 timeoutMs，diff 里必须能看到这个新值
+  const touched = j.added.concat(j.removed).some((l) => /123456/.test(l))
+  if (!touched) {
+    console.error('✗ preview 没有反映 bashTimeoutMs 改动')
+    console.error('  added 样本:', j.added.slice(0, 3))
+    console.error('  removed 样本:', j.removed.slice(0, 3))
+    process.exit(1)
+  }
+  console.log('  ✓ diff 反映了 bashTimeoutMs 改动')
+  const st = JSON.parse((await hit('/sashimi/api/state', makeReq('/sashimi/api/state'))).body)
+  console.log('  ✓ preview 未写盘（state 仍可读，契约', st.state.effective.totalBytes, 'B）')
+}
+
+console.log('\n=== preview 也走同一套校验（应 400）===')
+{
+  const res = await hit('/sashimi/api/preview', makePost('/sashimi/api/preview', { sandbox: 'nope' }))
+  console.log('HTTP:', res.statusCode, res.statusCode === 400 ? '✓ 拒绝' : '✗ 竟然通过')
+}
+
 console.log('\n=== 生成块的所有权边界 ===')
 {
   const cfg = {

@@ -42,7 +42,16 @@
     "err.routeMissing": "Route not registered — the plugin is inactive or webServer is unavailable.",
     "err.network": "Cannot reach the Host. Is DSH still running?",
     "err.http": "Host returned HTTP {status}.",
-    "err.retryHint": "Quit DSH from the tray, relaunch, then open this panel again."
+    "err.retryHint": "Quit DSH from the tray, relaunch, then open this panel again.",
+    "tune.preview": "Preview changes",
+    "tune.previewing": "Diffing…",
+    "tune.confirm": "Write it",
+    "tune.cancel": "Cancel",
+    "tune.noChange": "Nothing would change",
+    "tune.diffAdded": "{n} added",
+    "tune.diffRemoved": "{n} removed",
+    "tune.diffBytes": "{before} B to {after} B",
+    "tune.diffTitle": "Changes to write"
   },
   "fields": {
     "sandbox": {

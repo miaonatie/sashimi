@@ -638,16 +638,16 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     json(res, 200, { ok: true, rel: hit.rel, bytes: Buffer.byteLength(payload.text, 'utf8'), backup })
   })
 
-  reg('apply', async (req, res) => {
-    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
-    // 面板提交的参数覆盖到本次写入；未提交的键沿用启动时的 config。
-    let patch: Partial<ConfigShape> = {}
-    try {
-      const body = (await readBody(req)) || '{}'
-      if (body.trim()) patch = JSON.parse(body) as Partial<ConfigShape>
-    } catch {
-      /* 空 body 视为「用当前 config」 */
-    }
+  /**
+   * 把面板参数合并进 config、校验、生成受管块、算出写盘后的完整文本。
+   * preview 与 apply 走同一条路径——预览看到的就是按下应用会写进去的东西，
+   * 不存在「预览说没事、写入却不一样」的偏差。
+   */
+  const prepare = (
+    patch: Partial<ConfigShape>,
+  ):
+    | { ok: true; file: string; current: string; next: string; block: string; merged: Record<string, unknown> }
+    | { ok: false; code: number; payload: Record<string, unknown> } => {
     const merged = { ...cfg } as unknown as Record<string, unknown>
     for (const k of Object.keys(patch)) {
       const v = (patch as Record<string, unknown>)[k]
@@ -655,10 +655,10 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     }
     // 基本校验：沙箱与审批只接受白名单值，数字字段必须是正整数。
     if (!['danger-full-access', 'workspace-write', 'read-only'].includes(String(merged.sandbox))) {
-      return json(res, 400, { error: `invalid sandbox: ${String(merged.sandbox)}` })
+      return { ok: false, code: 400, payload: { error: `invalid sandbox: ${String(merged.sandbox)}` } }
     }
     if (!['never', 'ask'].includes(String(merged.approval))) {
-      return json(res, 400, { error: `invalid approval: ${String(merged.approval)}` })
+      return { ok: false, code: 400, payload: { error: `invalid approval: ${String(merged.approval)}` } }
     }
     for (const k of [
       'readLimit',
@@ -673,7 +673,9 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
       'maxInlineTokens',
     ]) {
       const n = Number(merged[k])
-      if (!Number.isFinite(n) || n <= 0) return json(res, 400, { error: `invalid ${k}: ${String(merged[k])}` })
+      if (!Number.isFinite(n) || n <= 0) {
+        return { ok: false, code: 400, payload: { error: `invalid ${k}: ${String(merged[k])}` } }
+      }
       merged[k] = Math.floor(n)
     }
 
@@ -682,7 +684,7 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     try {
       current = fs.readFileSync(file, 'utf8')
     } catch {
-      return json(res, 400, { error: `找不到配置文件 ${file}` })
+      return { ok: false, code: 400, payload: { error: `找不到配置文件 ${file}` } }
     }
 
     const block = buildManagedBlock(merged as unknown as ConfigShape)
@@ -704,21 +706,82 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
       fatal.push('shell 执行器未按平台互斥：ctx.shell 会出现双 provider')
     }
     if (fatal.length > 0) {
-      return json(res, 400, { error: '契约自检未通过，未写盘', problems: fatal })
+      return { ok: false, code: 400, payload: { error: '契约自检未通过，未写盘', problems: fatal } }
     }
 
-    const next = injectManaged(current, block)
+    return { ok: true, file, current, next: injectManaged(current, block), block, merged }
+  }
+
+  /** 逐行 diff，只回有变化的行——够用且不引入依赖。 */
+  const diffLines = (a: string, b: string): { added: string[]; removed: string[] } => {
+    const la = a.split('\n')
+    const lb = b.split('\n')
+    const setA = new Map<string, number>()
+    for (const l of la) if (l.trim()) setA.set(l, (setA.get(l) || 0) + 1)
+    const setB = new Map<string, number>()
+    for (const l of lb) if (l.trim()) setB.set(l, (setB.get(l) || 0) + 1)
+    const added: string[] = []
+    for (const [l, n] of setB) {
+      const have = setA.get(l) || 0
+      for (let i = have; i < n; i++) added.push(l)
+    }
+    const removed: string[] = []
+    for (const [l, n] of setA) {
+      const have = setB.get(l) || 0
+      for (let i = have; i < n; i++) removed.push(l)
+    }
+    return { added, removed }
+  }
+
+  reg('preview', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    let patch: Partial<ConfigShape> = {}
+    try {
+      const body = (await readBody(req)) || '{}'
+      if (body.trim()) patch = JSON.parse(body) as Partial<ConfigShape>
+    } catch {
+      /* 空 body 视为「用当前 config」 */
+    }
+    const r = prepare(patch)
+    if (!r.ok) return json(res, r.code, r.payload)
+    const { added, removed } = diffLines(r.current, r.next)
+    json(res, 200, {
+      ok: true,
+      patchFile: r.file,
+      beforeBytes: Buffer.byteLength(r.current, 'utf8'),
+      afterBytes: Buffer.byteLength(r.next, 'utf8'),
+      changed: added.length > 0 || removed.length > 0,
+      added,
+      removed,
+      restartRequired: true,
+    })
+  })
+
+  reg('apply', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    // 面板提交的参数覆盖到本次写入；未提交的键沿用启动时的 config。
+    let patch: Partial<ConfigShape> = {}
+    try {
+      const body = (await readBody(req)) || '{}'
+      if (body.trim()) patch = JSON.parse(body) as Partial<ConfigShape>
+    } catch {
+      /* 空 body 视为「用当前 config」 */
+    }
+    const r = prepare(patch)
+    if (!r.ok) return json(res, r.code, r.payload)
+
+    const file = r.file
     const backup = `${file}.sashimi-${Date.now()}.bak`
     fs.copyFileSync(file, backup)
-    atomicWrite(file, next)
+    atomicWrite(file, r.next)
     json(res, 200, {
       ok: true,
       patchFile: file,
       backup,
-      beforeBytes: Buffer.byteLength(current, 'utf8'),
-      afterBytes: Buffer.byteLength(next, 'utf8'),
+      beforeBytes: Buffer.byteLength(r.current, 'utf8'),
+      afterBytes: Buffer.byteLength(r.next, 'utf8'),
       restartRequired: true,
-      applied: merged,
+      applied: r.merged,
     })
   })
 

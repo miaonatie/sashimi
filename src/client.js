@@ -913,6 +913,45 @@ window.__ModuleLoader__.load({
           gap: 12,
           flexWrap: 'wrap',
         },
+        diffBox: {
+          marginTop: 18,
+          borderRadius: 12,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+          overflow: 'hidden',
+        },
+        diffHead: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '12px 16px',
+          borderBottom: '1px solid var(--dsw-alias-border-l1)',
+          flexWrap: 'wrap',
+        },
+        diffBody: {
+          maxHeight: 280,
+          overflowY: 'auto',
+          padding: '10px 0',
+          fontFamily: mono,
+          fontSize: 12.5,
+          lineHeight: 1.6,
+        },
+        diffLine: function (kind) {
+          var isAdd = kind === 'add'
+          return {
+            padding: '1px 16px',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-all',
+            color: isAdd ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-error-primary)',
+            background: isAdd ? 'var(--dsw-alias-state-success-tertiary)' : 'var(--dsw-alias-state-error-tertiary)',
+          }
+        },
+        diffActions: {
+          display: 'flex',
+          gap: 10,
+          padding: '12px 16px',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
         changeCount: function () {
           var t = tone('warn')
           return {
@@ -1242,6 +1281,63 @@ window.__ModuleLoader__.load({
       return s
     }
 
+    /**
+     * 写盘前的改动预览。只显示真正变化的行：绿=新增，红=移除。
+     * 数据来自后端 preview，和 apply 走同一个 prepare()，所见即所写。
+     */
+    function renderDiff(j, L, lang, S, onConfirm, onCancel, busy) {
+      var rows = []
+      j.added.forEach(function (l, i) {
+        rows.push(h('div', { key: 'a' + i, style: S.diffLine('add') }, '+ ' + l))
+      })
+      j.removed.forEach(function (l, i) {
+        rows.push(h('div', { key: 'r' + i, style: S.diffLine('remove') }, '- ' + l))
+      })
+      if (rows.length === 0) {
+        rows.push(
+          h('div', { key: 'none', style: { padding: '6px 16px', color: 'var(--dsw-alias-label-quaternary)' } }, L['tune.noChange']),
+        )
+      }
+      return h(
+        'div',
+        { style: S.diffBox },
+        h(
+          'div',
+          { style: S.diffHead },
+          h('span', { style: { fontWeight: 600, fontSize: 13.5 } }, L['tune.diffTitle']),
+          h(
+            'span',
+            { style: { fontSize: 12, color: 'var(--dsw-alias-state-success-primary)' } },
+            L['tune.diffAdded'].replace('{n}', String(j.added.length)),
+          ),
+          h(
+            'span',
+            { style: { fontSize: 12, color: 'var(--dsw-alias-state-error-primary)' } },
+            L['tune.diffRemoved'].replace('{n}', String(j.removed.length)),
+          ),
+          h('span', { style: S.grow }),
+          h(
+            'span',
+            { style: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' } },
+            L['tune.diffBytes'].replace('{before}', String(j.beforeBytes)).replace('{after}', String(j.afterBytes)),
+          ),
+        ),
+        h('div', { style: S.diffBody }, rows),
+        h(
+          'div',
+          { style: S.diffActions },
+          h(Btn, { S: S, variant: 'primary', onClick: onConfirm, disabled: busy }, L['tune.confirm']),
+          h(Btn, { S: S, onClick: onCancel, disabled: busy }, L['tune.cancel']),
+          h('span', { style: S.grow }),
+          h(
+            'span',
+            { style: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', alignSelf: 'center' } },
+            L['tune.applyHint'],
+          ),
+        ),
+      )
+    }
+
     // ── 参数 ──────────────────────────────────────────────────────────────
     function TuneTab(p) {
       var st = p.st
@@ -1258,6 +1354,9 @@ window.__ModuleLoader__.load({
       var msgState = useState(null)
       var msg = msgState[0]
       var setMsg = msgState[1]
+      var diffState = useState(null)
+      var diff = diffState[0]
+      var setDiff = diffState[1]
 
       var base = draft || (st ? st.config : {})
       var committed = committedOf(st)
@@ -1272,11 +1371,34 @@ window.__ModuleLoader__.load({
         setMsg(null)
       }
 
+      // 两步式应用：先 preview 拿 diff，用户看清楚再写。
+      // preview 与 apply 在后端走同一个 prepare()，所以看到的必然就是写进去的。
       function apply() {
+        setBusy(true)
+        setMsg(null)
+        postJSON('preview', draft || {}, L)
+          .then(function (j) {
+            if (!j.changed) {
+              setMsg({ tone: 'info', text: L['tune.noChange'] })
+              return null
+            }
+            setDiff(j)
+            return null
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () {
+            setBusy(false)
+          })
+      }
+
+      function confirmWrite() {
         setBusy(true)
         setMsg(null)
         postJSON('apply', draft || {}, L)
           .then(function (j) {
+            setDiff(null)
             setMsg({ tone: 'success', text: L.appliedMsg(Math.round(j.afterBytes / 1024)) })
             setDraft(null)
             if (p.onApplied) p.onApplied()
@@ -1448,13 +1570,14 @@ window.__ModuleLoader__.load({
         'div',
         null,
         h('div', { style: S.cardsGrid }, cards),
+        diff ? renderDiff(diff, L, lang, S, confirmWrite, function () { setDiff(null) }, busy) : null,
         h(
           'div',
           { style: S.applyBar },
           h(
             Btn,
-            { S: S, variant: 'primary', onClick: apply, disabled: busy || changeCount === 0 },
-            busy ? L.applying : L.apply,
+            { S: S, variant: 'primary', onClick: apply, disabled: busy || changeCount === 0 || !!diff },
+            busy ? L.previewing : L.preview,
           ),
           changeCount > 0
             ? h('span', { style: S.changeCount() }, changeCount + ' ' + (lang === 'zh' ? '项待应用' : 'pending'))
@@ -1471,6 +1594,7 @@ window.__ModuleLoader__.load({
                   onClick: function () {
                     setDraft(null)
                     setMsg(null)
+                    setDiff(null)
                   },
                 },
                 lang === 'zh' ? '全部还原' : 'Discard all',

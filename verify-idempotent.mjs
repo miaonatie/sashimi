@@ -6,7 +6,19 @@
  * 旧 handler 会永久占位，新 handler 被跳过（改了代码不生效）。
  */
 const routes = new Map()
-const EXPECTED = 8
+// 路由数量会随功能增加，这里只断言「存在且稳定」，不写死具体数字，
+// 否则每加一条路由就得改测试。真正的判据是三轮之后数量不变、卸载后归零。
+const REQUIRED = [
+  '/sashimi/api/state',
+  '/sashimi/api/file',
+  '/sashimi/api/write',
+  '/sashimi/api/preview',
+  '/sashimi/api/apply',
+  '/sashimi/api/revert',
+  '/sashimi/api/snapshots',
+  '/sashimi/api/snapshot',
+  '/sashimi/api/restore',
+]
 
 let effectFn = null
 
@@ -48,6 +60,7 @@ const cfg = {
 }
 
 let ok = true
+let baseline = 0
 for (let i = 1; i <= 3; i += 1) {
   // 模拟热重载：先跑上一轮的 disposer（cordis 会做这件事）
   if (effectFn) {
@@ -59,9 +72,17 @@ for (let i = 1; i <= 3; i += 1) {
   try {
     mod.apply(ctx, cfg)
     console.log(`apply #${i} → 路由数 ${routes.size}`)
-    if (routes.size !== EXPECTED) {
-      console.error(`  ✗ 路由数应为 ${EXPECTED}`)
+    if (i === 1) baseline = routes.size
+    // 每一轮都必须和第一轮完全一致：多一条=残留，少一条=注册失败
+    if (routes.size !== baseline) {
+      console.error(`  ✗ 路由数应稳定在 ${baseline}，实际 ${routes.size}`)
       ok = false
+    }
+    for (const p of REQUIRED) {
+      if (!routes.has(p)) {
+        console.error(`  ✗ 缺少路由 ${p}`)
+        ok = false
+      }
     }
   } catch (e) {
     console.error(`apply #${i} ✗ ${e.message}`)

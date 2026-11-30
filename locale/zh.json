@@ -42,7 +42,16 @@
     "err.routeMissing": "路由未注册 —— 插件未激活，或 webServer 服务不可用。",
     "err.network": "连不上宿主。DSH 还在运行吗？",
     "err.http": "宿主返回 HTTP {status}。",
-    "err.retryHint": "从托盘退出 DSH 再启动，然后重新打开本面板。"
+    "err.retryHint": "从托盘退出 DSH 再启动，然后重新打开本面板。",
+    "tune.preview": "预览改动",
+    "tune.previewing": "比对中…",
+    "tune.confirm": "确认写入",
+    "tune.cancel": "取消",
+    "tune.noChange": "没有实际变化",
+    "tune.diffAdded": "新增 {n} 行",
+    "tune.diffRemoved": "移除 {n} 行",
+    "tune.diffBytes": "{before} B 到 {after} B",
+    "tune.diffTitle": "将写入的改动"
   },
   "fields": {
     "sandbox": {
