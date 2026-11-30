@@ -14,7 +14,27 @@
 | `contract/contract.md` | `personaSuffix` | 10200 | 主体交付契约 |
 | `contract/anchor.md` | `personaSuffix` 末尾 | 10200 | 最近因位，抗长会话漂移 |
 
-越靠后权重越高，所以最硬的规则放在 `anchor.md`。四个预设（standard / ptc / cordis / minimal）通过 YAML 锚点 `*sashimi_prefix` / `*sashimi_suffix` 共享同一份正文，配置里不重复存储。
+越靠后权重越高，所以最硬的规则放在 `anchor.md`。注入只有一处：顶层 `system-prompt` 行，两个 YAML 锚点 `*sashimi_prefix` / `*sashimi_suffix` 也在那里定义。
+
+## 所有权边界
+
+生成的区块只包含本插件自己拥有的顶层行：
+
+| 行 | 作用 |
+|---|---|
+| `sandbox-policy` / `approval` / `permission` | 沙箱与审批语义 |
+| `system-prompt` | persona 前缀与后缀注入 |
+| `shell-env` | `tool-bash` / `tool-pwsh` 的硬依赖 |
+| `bash-sandbox` / `pwsh-sandbox` | 按平台互斥，同一时刻只有一个 provider |
+| `spill-policy` | 溢出策略 |
+| `repeat-tool-reminder` | 可选关闭 |
+
+**不生成任何 `preset-*` 行。** cordis patch 对同 id 的语义是「整体替换 config」，所以写一条 `preset-standard` 就等于把发行版 `presets/standard.patch.yml` 里的 23 条子插件换成自己手写的那几条——`todo_write`、`ask_user_question`、`job_*`、`skill`、`present`、`office_*` 会全部静默消失，且没有任何报错。preset 的 `plugins` 列表是发行版资产，本插件不碰。
+
+persona 由顶层 `system-prompt` 承载，删掉 preset 段不影响注入。
+
+写盘前有断言：出现 `preset-*` 行、缺 `shell-env`、或两个执行器未按平台互斥，都会直接拒绝写入并列出原因。
+
 
 ## 三个页签
 

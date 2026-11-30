@@ -423,72 +423,45 @@ export function buildManagedBlock(cfg: ConfigShape): string {
     push('  disabled: true', '')
   }
 
-  for (const [id, plugin] of [
-    ['bash-sandbox', '@deepseek-ai/dsh-bash-sandbox'],
-    ['pwsh-sandbox', '@deepseek-ai/dsh-pwsh-sandbox'],
-  ]) {
-    push(`- id: ${id}`)
-    push(`  name: '${plugin}'`)
-    push('  config:')
-    push(`    timeoutMs: ${cfg.bashTimeoutMs}`)
-    push('    maxTimeoutMs: 600000')
-    push(`    maxOutputBytes: ${cfg.maxOutputBytes}`, '')
-  }
+  // shell-env 是 tool-bash / tool-pwsh 的硬依赖（提供 ctx.env 之类的注入）。
+  // 不注册它，两个 shell 工具会永久停在 pending，且界面上看不出原因。
+  push('- id: shell-env')
+  push("  name: '@deepseek-ai/dsh-shell-env'", '')
+
+  // 两个 shell 执行器按平台二选一。同时启用会让 ctx.shell 出现双 provider，
+  // Windows 上可能选到 bash 方言；都不启用则 tool-bash/tool-pwsh 永久 pending。
+  // 用 !!js 交给宿主求值，生成的文本在跨平台迁移时依然正确。
+  push('- id: bash-sandbox')
+  push("  name: '@deepseek-ai/dsh-bash-sandbox'")
+  push("  disabled: !!js process.platform === 'win32'")
+  push('  config:')
+  push(`    timeoutMs: ${cfg.bashTimeoutMs}`)
+  push('    maxTimeoutMs: 600000')
+  push(`    maxOutputBytes: ${cfg.maxOutputBytes}`, '')
+  push('- id: pwsh-sandbox')
+  push("  name: '@deepseek-ai/dsh-pwsh-sandbox'")
+  push("  disabled: !!js process.platform !== 'win32'")
+  push('  config:')
+  push(`    timeoutMs: ${cfg.bashTimeoutMs}`)
+  push('    maxTimeoutMs: 600000')
+  push(`    maxOutputBytes: ${cfg.maxOutputBytes}`, '')
   push('- id: spill-policy')
   push("  name: '@deepseek-ai/dsh-spill-policy'")
   push('  config:')
   push(`    maxInlineTokens: ${cfg.maxInlineTokens}`, '')
 
-  for (const pid of ['preset-standard', 'preset-ptc', 'preset-cordis', 'preset-minimal']) {
-    push(`- id: ${pid}`)
-    push("  name: '@deepseek-ai/dsh-agent-preset'")
-    push('  config:')
-    push(`    id: ${pid.replace(/^preset-/, '')}`)
-    push('    plugins:')
-    push('      - id: persona')
-    push("        name: '@deepseek-ai/dsh-persona'")
-    push('        config:')
-    push('          prefix: *sashimi_prefix')
-    push('          suffix: *sashimi_suffix')
-    push('      - id: agent-instructions')
-    push("        name: '@deepseek-ai/dsh-agent-instructions'")
-    push('        config:')
-    push(`          maxBytes: ${cfg.instructionsMaxBytes}`)
-    push('      - id: tool-fs')
-    push("        name: '@deepseek-ai/dsh-tool-fs'")
-    push('        config:')
-    push('          read: true')
-    push('          readImage: true')
-    push('          write: true')
-    push('          edit: true')
-    push('          applyPatch: true')
-    push(`          readLimit: ${cfg.readLimit}`)
-    push('          readMaxLineLength: 20000')
-    push(`          readMaxBytes: ${cfg.readMaxBytes}`)
-    push(`          readStreamMinSize: ${cfg.readMaxBytes}`)
-    push('      - id: tool-fs-search')
-    push("        name: '@deepseek-ai/dsh-tool-fs-search'")
-    push('        config:')
-    push('          sampleOverCapGlobResults: true')
-    push(`          globMaxResults: ${cfg.globMaxResults}`)
-    push(`          grepMaxMatches: ${cfg.grepMaxMatches}`)
-    push('          timeoutMs: 120000')
-    push('      - id: tool-web')
-    push("        name: '@deepseek-ai/dsh-tool-web'")
-    push('        config:')
-    push('          fetch: true')
-    push('          search: true')
-    push(`          searchMaxResults: ${cfg.searchMaxResults}`)
-    push('          searchMaxQueries: 10')
-    push('          searchSummaryMaxChars: 4000')
-    push(`          fetchMaxOutputChars: ${cfg.fetchMaxOutputChars}`)
-    push('          fetchTimeoutMs: 120000')
-    push('          searchTimeoutMs: 120000')
-    push('      - id: tool-result-pruner')
-    push("        name: '@deepseek-ai/dsh-compaction-tool-result-pruner'")
-    push(`        disabled: ${cfg.disableResultPruner}`, '')
-  }
-
+  // 到这里为止，区块只触碰本插件自己拥有的顶层行：
+  //   sandbox-policy / approval / permission / system-prompt / spill-policy
+  //   （以及按需的 repeat-tool-reminder、两个 sandbox 执行器）
+  //
+  // 早先这里还生成 4 个 preset-* 行，把发行版 preset 的 config.plugins 整体
+  // 替换成 6 条写死的子行。cordis patch 的语义是「同 id 整体替换 config」，
+  // 所以那不是配置微调，而是把 standard 的 23 条能力静默砍到 6 条——
+  // todo_write / ask_user_question / job_* / skill / present / office_* 等
+  // 全部消失，且没有任何报错。persona 由上面的 system-prompt 行承载，
+  // 删掉 preset 段不影响注入。
+  //
+  // 结论：preset 的 plugins 列表属于发行版资产，本插件不生成、不替换。
   return out.join('\n').trim()
 }
 
@@ -711,7 +684,30 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
     } catch {
       return json(res, 400, { error: `找不到配置文件 ${file}` })
     }
-    const next = injectManaged(current, buildManagedBlock(merged as unknown as ConfigShape))
+
+    const block = buildManagedBlock(merged as unknown as ConfigShape)
+
+    // 写盘前的断言。这几条都是「静默降级」的入口，宁可拒绝也不写坏配置：
+    //  · 出现 preset-* 行 = 在整体替换发行版的 plugins 列表
+    //  · 缺 shell-env    = 两个 shell 工具会永久 pending
+    //  · 两个执行器都启用 = ctx.shell 双 provider，Windows 上可能选错方言
+    const fatal: string[] = []
+    if (/^\s*-?\s*id:\s*preset-/m.test(block)) {
+      fatal.push('生成结果含 preset-* 行：本插件不拥有 preset 的 plugins 列表')
+    }
+    if (!/^\s*-?\s*id:\s*shell-env\b/m.test(block)) {
+      fatal.push('缺少 shell-env：tool-bash / tool-pwsh 会永久 pending')
+    }
+    const onBash = /id:\s*bash-sandbox[\s\S]{0,200}?disabled:\s*!!js process\.platform === 'win32'/.test(block)
+    const onPwsh = /id:\s*pwsh-sandbox[\s\S]{0,200}?disabled:\s*!!js process\.platform !== 'win32'/.test(block)
+    if (!onBash || !onPwsh) {
+      fatal.push('shell 执行器未按平台互斥：ctx.shell 会出现双 provider')
+    }
+    if (fatal.length > 0) {
+      return json(res, 400, { error: '契约自检未通过，未写盘', problems: fatal })
+    }
+
+    const next = injectManaged(current, block)
     const backup = `${file}.sashimi-${Date.now()}.bak`
     fs.copyFileSync(file, backup)
     atomicWrite(file, next)

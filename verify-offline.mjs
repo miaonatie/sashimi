@@ -199,4 +199,34 @@ console.log('\n=== 正常 POST 不被误伤 ===')
   if (res.statusCode === 403) process.exit(1)
 }
 
+console.log('\n=== 生成块的所有权边界 ===')
+{
+  const cfg = {
+    sandbox: 'danger-full-access', approval: 'never', userName: '主人', identity: '测试人格。',
+    readLimit: 8000, readMaxBytes: 2097152, globMaxResults: 500, grepMaxMatches: 1000,
+    searchMaxResults: 20, fetchMaxOutputChars: 800000, instructionsMaxBytes: 131072,
+    bashTimeoutMs: 120000, maxOutputBytes: 262144, maxInlineTokens: 40000,
+    disableRepeatReminder: true, disableResultPruner: true,
+  }
+  const block = mod.buildManagedBlock(cfg)
+  const ids = [...block.matchAll(/^- id: (\S+)/gm)].map((m) => m[1])
+  const checks = [
+    ['不含 preset-* 行（不替换发行版 plugins）', !/id:\s*preset-/.test(block)],
+    ['含 shell-env（shell 工具的硬依赖）', /^-\s*id:\s*shell-env$/m.test(block)],
+    ['bash 执行器仅非 Windows 启用', /bash-sandbox[\s\S]{0,200}?disabled: !!js process\.platform === 'win32'/.test(block)],
+    ['pwsh 执行器仅 Windows 启用', /pwsh-sandbox[\s\S]{0,200}?disabled: !!js process\.platform !== 'win32'/.test(block)],
+    ['persona 走顶层 system-prompt', /personaPrefix: &sashimi_prefix/.test(block)],
+  ]
+  console.log('  顶层 id:', ids.join(', '))
+  let bad = 0
+  for (const [label, ok] of checks) {
+    if (!ok) bad++
+    console.log(' ', ok ? '✓' : '✗', label)
+  }
+  if (bad > 0) {
+    console.error(`\n✗ ${bad} 项所有权断言失败`)
+    process.exit(1)
+  }
+}
+
 console.log('\n✓ 离线验证全部通过')
