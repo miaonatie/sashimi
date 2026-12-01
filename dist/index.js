@@ -757,7 +757,6 @@ function registerRoutes(scope, cfg, connection) {
         preset: currentPresetId(),
         presets: listPresets(),
         tier: detectTier(fs.existsSync(patchFile()) ? fs.readFileSync(patchFile(), 'utf8') : ''),
-        snaps: listSnapshots().slice(0, 40),
     }));
     reg('file', (req, res) => {
         const rel = new URL(String(req.url), 'http://localhost').searchParams.get('rel') || '';
@@ -1032,126 +1031,6 @@ function registerRoutes(scope, cfg, connection) {
         catch (e) {
             return json(res, 400, { error: String(e instanceof Error ? e.message : e) });
         }
-    });
-    // ── 快照管理 ────────────────────────────────────────────────────────────
-    reg('snapshot-manage', async (req, res) => {
-        if (req.method !== 'POST')
-            return json(res, 405, { error: 'POST only' });
-        let body = {};
-        try {
-            body = JSON.parse((await readBody(req)) || '{}');
-        }
-        catch {
-            return json(res, 400, { error: 'invalid body' });
-        }
-        const action = String(body.action || '');
-        const name = String(body.name || '');
-        const settings = readSettings();
-        if (action === 'rename') {
-            if (!name)
-                return json(res, 400, { error: 'name required' });
-            const exists = listSnapshots().some((s) => s.name === name);
-            if (!exists)
-                return json(res, 400, { error: `找不到快照 ${name}` });
-            const labels = { ...(settings.snapLabels || {}) };
-            const next = String(body.label || '').trim().slice(0, 80);
-            if (next)
-                labels[name] = next;
-            else
-                delete labels[name];
-            writeSettings({ snapLabels: labels });
-            return json(res, 200, { ok: true, name, label: next || null });
-        }
-        if (action === 'delete') {
-            if (!name)
-                return json(res, 400, { error: 'name required' });
-            const file = path.join(snapsDir(), `${name}.patch.yml`);
-            if (!fs.existsSync(file))
-                return json(res, 400, { error: `找不到快照 ${name}` });
-            // 首次备份是唯一能回到"装插件那一刻"的还原点，不允许用户误删。
-            if (kindOf(`${name}.patch.yml`) === 'baseline') {
-                return json(res, 400, { error: '首次备份不能删除，它是回到安装前状态的唯一还原点' });
-            }
-            try {
-                fs.unlinkSync(file);
-            }
-            catch (e) {
-                return json(res, 500, { error: String(e instanceof Error ? e.message : e) });
-            }
-            const labels = { ...(settings.snapLabels || {}) };
-            const orders = { ...(settings.snapOrder || {}) };
-            delete labels[name];
-            delete orders[name];
-            writeSettings({ snapLabels: labels, snapOrder: orders });
-            return json(res, 200, { ok: true, deleted: name });
-        }
-        if (action === 'order') {
-            const names = Array.isArray(body.names) ? body.names.map(String) : [];
-            if (names.length === 0)
-                return json(res, 400, { error: 'names required' });
-            const orders = {};
-            names.forEach((n, i) => {
-                orders[n] = i;
-            });
-            writeSettings({ snapOrder: orders });
-            return json(res, 200, { ok: true, count: names.length });
-        }
-        return json(res, 400, { error: `未知操作 ${action}` });
-    });
-    // ── 快照 ────────────────────────────────────────────────────────────────
-    reg('snapshots', (req, res) => {
-        json(res, 200, { ok: true, dir: snapsDir(), snaps: listSnapshots() });
-    });
-    reg('snapshot', async (req, res) => {
-        if (req.method !== 'POST')
-            return json(res, 405, { error: 'POST only' });
-        let label = 'manual';
-        try {
-            const b = (await readBody(req)) || '{}';
-            if (b.trim())
-                label = JSON.parse(b).label || 'manual';
-        }
-        catch {
-            /* 用默认标签 */
-        }
-        const snap = takeSnapshot(label);
-        if (!snap)
-            return json(res, 400, { error: '找不到配置文件，无法存档' });
-        json(res, 200, { ok: true, snap });
-    });
-    reg('restore', async (req, res) => {
-        if (req.method !== 'POST')
-            return json(res, 405, { error: 'POST only' });
-        const b = (await readBody(req)) || '{}';
-        let name = '';
-        try {
-            name = JSON.parse(b).name || '';
-        }
-        catch {
-            return json(res, 400, { error: 'invalid body' });
-        }
-        const file = path.join(snapsDir(), `${name}.patch.yml`);
-        if (!name || !fs.existsSync(file))
-            return json(res, 400, { error: `找不到快照 ${name}` });
-        // 回滚前先给当前状态存档，避免回滚本身成为不可逆操作
-        const safety = takeSnapshot('before-restore');
-        const target = fs.readFileSync(file, 'utf8');
-        const patch = patchFile();
-        const backup = `${patch}.sashimi-${Date.now()}.bak`;
-        try {
-            fs.copyFileSync(patch, backup);
-        }
-        catch {
-            /* 配置可能不存在 */
-        }
-        atomicWrite(patch, target);
-        json(res, 200, {
-            ok: true,
-            restored: name,
-            safety: safety ? safety.name : null,
-            bytes: Buffer.byteLength(target, 'utf8'),
-            restartRequired: true,
-        });
     });
     // 把 disposer 交给 cordis 的 effect：fiber 卸载或热重载时自动摘掉路由。
     // 之前没有这一步，导致旧 handler 永久占住 exact 表，新 handler 只能被跳过。
