@@ -371,8 +371,29 @@ export function buildManagedBlock(cfg) {
     push("  name: '@deepseek-ai/dsh-spill-policy'");
     push('  config:');
     push(`    maxInlineTokens: ${cfg.maxInlineTokens}`, '');
+    // agent-instructions：把 AGENTS.md 之类的说明文件上限定为可配置，
+    // 默认 65536 与发行版一致，改小可以省 prompt 体积。
+    push('- id: agent-instructions');
+    push("  name: '@deepseek-ai/dsh-agent-instructions'");
+    push('  config:');
+    push(`    maxBytes: ${cfg.instructionsMaxBytes}`, '');
+    // tool-result-pruner：长工具结果按预算裁剪后再进上下文。
+    // 关掉它模型能看到完整原文，代价是更吃 token；用 disabled 显式关闭，
+    // 而不是省略这一行——省略等于沿用发行版的启用状态。
+    push('- id: tool-result-pruner');
+    push("  name: '@deepseek-ai/dsh-compaction-tool-result-pruner'");
+    if (cfg.disableResultPruner) {
+        push('  disabled: true', '');
+    }
+    else {
+        push('  config:');
+        push('    thresholdChars: 8192');
+        push('    headChars: 4096');
+        push('    tailChars: 1024', '');
+    }
     // 到这里为止，区块只触碰本插件自己拥有的顶层行：
     //   sandbox-policy / approval / permission / system-prompt / spill-policy
+    //   agent-instructions / tool-result-pruner
     //   （以及按需的 repeat-tool-reminder、两个 sandbox 执行器）
     //
     // 早先这里还生成 4 个 preset-* 行，把发行版 preset 的 config.plugins 整体
