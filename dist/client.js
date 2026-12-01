@@ -37,13 +37,11 @@ window.__ModuleLoader__.load({
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
         tabs: ['Overview', 'Contract', 'Settings'],
-        sectionTiers: 'Tiers',
-        tierUser: 'Original',
-        tierUserHint: 'Your own patch file, untouched',
-        tierStock: 'Official',
-        tierStockHint: 'Factory composition, no custom patch',
+        sectionTiers: 'Mode',
+        tierOfficial: 'Official',
+        tierOfficialHint: 'No sashimi block. Your patch file as it stands.',
         tierSashimi: 'sashimi',
-        tierSashimiHint: 'Full contract + all limits raised',
+        tierSashimiHint: 'Contract injected, limits raised.',
         current: 'current',
         switchTo: 'Switch',
         sectionRuntime: 'Runtime',
@@ -80,6 +78,9 @@ window.__ModuleLoader__.load({
         },
         sectionSnaps: 'Snapshots',
         noSnaps: 'No snapshots yet',
+        kindBaseline: 'Initial',
+        kindAuto: 'Auto',
+        kindManual: 'Manual',
         restore: 'Restore',
         restoring: 'Restoring…',
         restoreMsg: function (n) {
@@ -106,13 +107,11 @@ window.__ModuleLoader__.load({
         refresh: '刷新',
         refreshing: '刷新中…',
         tabs: ['总览', '契约正文', '参数'],
-        sectionTiers: '档位',
-        tierUser: '原配置',
-        tierUserHint: '你自己的补丁文件，原样保留',
-        tierStock: '官方配置',
-        tierStockHint: '出厂组合，未加自定义补丁',
+        sectionTiers: '模式',
+        tierOfficial: '官方',
+        tierOfficialHint: '没有 sashimi 区块，你的配置保持原样。',
         tierSashimi: 'sashimi',
-        tierSashimiHint: '完整契约 + 全限额拉满',
+        tierSashimiHint: '契约已注入，限额已放开。',
         current: '当前',
         switchTo: '切换到',
         sectionRuntime: '运行状态',
@@ -149,6 +148,9 @@ window.__ModuleLoader__.load({
         },
         sectionSnaps: '快照',
         noSnaps: '还没有快照',
+        kindBaseline: '首次',
+        kindAuto: '自动',
+        kindManual: '手动',
         restore: '回滚',
         restoring: '回滚中…',
         restoreMsg: function (n) {
@@ -314,9 +316,11 @@ window.__ModuleLoader__.load({
       },
     ]
 
+    // 只有两档：官方原样 / sashimi 注入。
+    // 早先还有 user 和 stock 两档，靠条目数猜，猜不准就会把用户自己的配置
+    // 显示成「原配置」，看着像被重置。现在只看受管块在不在。
     var TIERS = [
-      { key: 'user', labelKey: 'tierUser', hintKey: 'tierUserHint' },
-      { key: 'stock', labelKey: 'tierStock', hintKey: 'tierStockHint' },
+      { key: 'official', labelKey: 'tierOfficial', hintKey: 'tierOfficialHint' },
       { key: 'sashimi', labelKey: 'tierSashimi', hintKey: 'tierSashimiHint' },
     ]
 
@@ -1836,11 +1840,16 @@ window.__ModuleLoader__.load({
           snaps.length === 0
             ? h('div', { style: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)' } }, L.noSnaps)
             : snaps.slice(0, 8).map(function (s) {
+                var kindLabel =
+                  s.kind === 'baseline' ? L.kindBaseline : s.kind === 'manual' ? L.kindManual : L.kindAuto
+                // baseline 用 business（中性蓝），manual 用 success，auto 用 warn。
+                // 这里必须是 DSH 真实存在的状态色，否则 --dsw-alias-state-*-tertiary 取不到值。
+                var kindTone = s.kind === 'baseline' ? 'business' : s.kind === 'manual' ? 'success' : 'warn'
                 return h(
                   'div',
                   { key: s.name, style: S.snapRow },
                   h('span', { style: S.snapName }, s.name),
-                  h(Badge, { S: S, tone: s.tier === 'sashimi' ? 'success' : 'warn' }, s.tier),
+                  h(Badge, { S: S, tone: kindTone }, kindLabel),
                   h('span', { style: S.snapMeta }, Math.round(s.bytes / 1024) + ' KB'),
                   h(Btn, { S: S, onClick: function () { doRestore(s.name) }, disabled: acting }, L.restore),
                 )

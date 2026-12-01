@@ -80,6 +80,10 @@ export const Config = Schema.object({
     disableResultPruner: Schema.boolean()
         .default(true)
         .description('关闭工具结果裁剪，保留完整输出。'),
+    keepSnapshots: Schema.natural()
+        .min(1)
+        .default(5)
+        .description('保留多少个自动备份。「首次安装」那份始终保留，不占这个额度。'),
 });
 // ── 路径 ────────────────────────────────────────────────────────────────────
 function dshHome() {
@@ -117,19 +121,30 @@ export function activeProfile() {
 function patchFile() {
     return path.join(dshHome(), 'profiles', activeProfile(), 'cordis.patch.yml');
 }
-/** 判断当前配置属于哪一档：有受管块=sashimi；否则看条目数区分官方/原生。 */
+/** 判断当前档位：只看受管块在不在，不做任何推断。 */
 function detectTier(text) {
-    if (!text)
-        return 'user';
-    if (text.includes(BEGIN))
-        return 'sashimi';
-    const entries = (text.match(/^- id: /gm) || []).length;
-    // 出厂组合约 239 个条目；用户自己的补丁通常远小于它
-    return entries >= 150 ? 'stock' : 'user';
+    return String(text ?? '').includes(BEGIN) ? 'sashimi' : 'official';
 }
 /** 备份目录：$DSH_HOME/sashimi/snapshots。 */
 function snapsDir() {
     return path.join(dshHome(), 'sashimi', 'snapshots');
+}
+/** 一个稳定的小指纹：长度 + FNV-1a，够区分内容而不必引依赖。 */
+function fingerprint(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return `${text.length}-${h.toString(16)}`;
+}
+/** 从文件名解析来源标记；老备份没有标记时按 auto 处理。 */
+function kindOf(name) {
+    if (name.includes('-baseline'))
+        return 'baseline';
+    if (name.includes('-manual'))
+        return 'manual';
+    return 'auto';
 }
 function listSnapshots() {
     const dir = snapsDir();
@@ -151,6 +166,8 @@ function listSnapshots() {
                 bytes: st.size,
                 time: st.mtime.toISOString(),
                 tier: detectTier(text),
+                kind: kindOf(n),
+                hash: fingerprint(text),
             });
         }
         catch {
@@ -159,7 +176,39 @@ function listSnapshots() {
     }
     return out.sort((a, b) => (a.time < b.time ? 1 : -1));
 }
-function takeSnapshot(label) {
+/**
+ * 按保留策略裁剪备份。
+ *
+ * `baseline` 永不删除——它是"装插件那一刻"的还原点，删了就再也回不去。
+ * 其余按时间倒序保留最近 `keep` 个，多出来的删掉。
+ */
+function pruneSnapshots(keep) {
+    const all = listSnapshots();
+    const baseline = all.filter((s) => s.kind === 'baseline');
+    const rest = all.filter((s) => s.kind !== 'baseline');
+    const limit = Math.max(1, Math.floor(Number(keep) || 1));
+    let removed = 0;
+    for (const s of rest.slice(limit)) {
+        try {
+            fs.unlinkSync(path.join(snapsDir(), `${s.name}.patch.yml`));
+            fs.unlinkSync(path.join(snapsDir(), `${s.name}.json`));
+        }
+        catch {
+            /* 已经没了 */
+        }
+        removed += 1;
+    }
+    // baseline 不计入 keep，但保护它不被当成普通备份清掉
+    void baseline;
+    return removed;
+}
+/**
+ * 取一份备份。
+ *
+ * 返回 false 表示"内容没变，跳过了"——避免同一份配置被反复存成多个文件。
+ * baseline 允许强制写入（首次安装只发生一次）。
+ */
+function takeSnapshot(label, opts) {
     const file = patchFile();
     let text = '';
     try {
@@ -168,13 +217,29 @@ function takeSnapshot(label) {
     catch {
         return null;
     }
+    const fp = fingerprint(text);
+    if (!opts?.force) {
+        // 与最近一份一致就不存：只有真实改动才值得留档
+        const latest = listSnapshots()[0];
+        if (latest && latest.hash === fp && latest.kind === kindOf(String(label)))
+            return null;
+    }
     const dir = snapsDir();
     fs.mkdirSync(dir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
     const safe = String(label || 'manual').replace(/[^\w\u4e00-\u9fff-]+/g, '-').slice(0, 40) || 'manual';
     const name = `${stamp}-${safe}`;
     atomicWrite(path.join(dir, `${name}.patch.yml`), text);
-    return { name, bytes: Buffer.byteLength(text, 'utf8'), time: new Date().toISOString(), tier: detectTier(text) };
+    if (opts?.keep !== undefined)
+        pruneSnapshots(opts.keep);
+    return {
+        name,
+        bytes: Buffer.byteLength(text, 'utf8'),
+        time: new Date().toISOString(),
+        tier: detectTier(text),
+        kind: kindOf(name),
+        hash: fp,
+    };
 }
 // ── 受管块 ──────────────────────────────────────────────────────────────────
 const BEGIN = '# >>> sashimi BEGIN';
@@ -592,6 +657,7 @@ function registerRoutes(scope, cfg, connection) {
             'bashTimeoutMs',
             'maxOutputBytes',
             'maxInlineTokens',
+            'keepSnapshots',
         ]) {
             const n = Number(merged[k]);
             if (!Number.isFinite(n) || n <= 0) {
@@ -699,6 +765,22 @@ function registerRoutes(scope, cfg, connection) {
         if (!r.ok)
             return json(res, r.code, r.payload);
         const file = r.file;
+        // 内容没变就不留档：切档位、点两次应用这类空操作不该产生备份。
+        // 只有真正改写了配置才存一份 before-apply，并按 keepSnapshots 裁掉旧的。
+        if (r.current === r.next) {
+            json(res, 200, {
+                ok: true,
+                patchFile: file,
+                backup: null,
+                changed: false,
+                beforeBytes: Buffer.byteLength(r.current, 'utf8'),
+                afterBytes: Buffer.byteLength(r.next, 'utf8'),
+                restartRequired: false,
+                applied: r.merged,
+            });
+            return;
+        }
+        const snap = takeSnapshot('auto-before-apply', { keep: r.merged.keepSnapshots });
         const backup = `${file}.sashimi-${Date.now()}.bak`;
         fs.copyFileSync(file, backup);
         atomicWrite(file, r.next);
@@ -706,6 +788,8 @@ function registerRoutes(scope, cfg, connection) {
             ok: true,
             patchFile: file,
             backup,
+            snapshot: snap ? snap.name : null,
+            changed: true,
             beforeBytes: Buffer.byteLength(r.current, 'utf8'),
             afterBytes: Buffer.byteLength(r.next, 'utf8'),
             restartRequired: true,
@@ -825,6 +909,16 @@ export function apply(ctx, config) {
     if (typeof ctx.inject === 'function') {
         ctx.inject(['webServer'], (scope) => {
             try {
+                // 首次装载时留一份 baseline：这是"装插件那一刻"的原始配置，
+                // 之后无论怎么改都能回到这里。已有 baseline 就不再重复存。
+                try {
+                    const exists = listSnapshots().some((s) => s.kind === 'baseline');
+                    if (!exists)
+                        takeSnapshot('baseline', { force: true });
+                }
+                catch {
+                    /* 备份失败不该挡住插件装载 */
+                }
                 registerRoutes(scope, cfg, connectionOf());
             }
             catch (e) {

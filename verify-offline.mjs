@@ -54,6 +54,7 @@ mod.apply(fakeCtx, {
   maxInlineTokens: 40000,
   disableRepeatReminder: true,
   disableResultPruner: true,
+  keepSnapshots: 5,
 })
 console.log('ctx.inject 请求的依赖:', requestedDeps ? requestedDeps.join(', ') : '(未调用 inject)')
 console.log('注册的路由数:', routes.size)
@@ -241,7 +242,7 @@ console.log('\n=== 生成块的所有权边界 ===')
     readLimit: 8000, readMaxBytes: 2097152, globMaxResults: 500, grepMaxMatches: 1000,
     searchMaxResults: 20, fetchMaxOutputChars: 800000, instructionsMaxBytes: 131072,
     bashTimeoutMs: 120000, maxOutputBytes: 262144, maxInlineTokens: 40000,
-    disableRepeatReminder: true, disableResultPruner: true,
+    disableRepeatReminder: true, disableResultPruner: true, keepSnapshots: 5,
   }
   const block = mod.buildManagedBlock(cfg)
   const ids = [...block.matchAll(/^- id: (\S+)/gm)].map((m) => m[1])
