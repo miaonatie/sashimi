@@ -446,7 +446,7 @@ function readBody(req) {
     });
 }
 /** 注册一条路由，返回 host 给的 disposer；重复注册时跳过并返回 null。 */
-function registerRoute(scope, routeName, handler) {
+function registerRoute(scope, routeName, handler, connection) {
     try {
         return scope.webServer.register({
             name: `sashimi-${routeName}`,
@@ -460,6 +460,24 @@ function registerRoute(scope, routeName, handler) {
                     res.end();
                     return;
                 }
+                // 第一道：宿主准入校验（Host/Origin 栅栏 + 登录态）。
+                if (connection) {
+                    let rejection;
+                    try {
+                        rejection = connection.requestRejection(req);
+                    }
+                    catch {
+                        // 宿主 API 变动不应让路由变成 500，退回到下面的本地判定。
+                        rejection = undefined;
+                    }
+                    if (rejection !== undefined) {
+                        res.writeHead(rejection, { 'cache-control': 'no-store' });
+                        res.end();
+                        return;
+                    }
+                }
+                // 第二道：本地兜底。宿主没装 connection 时仍然有防护，
+                // 装了也不会因为上面放行而失去写请求的额外要求。
                 if (!isTrusted(req))
                     return json(res, 403, { error: 'untrusted origin' });
                 try {
@@ -478,10 +496,10 @@ function registerRoute(scope, routeName, handler) {
         return null;
     }
 }
-function registerRoutes(scope, cfg) {
+function registerRoutes(scope, cfg, connection) {
     const disposers = [];
     const reg = (routeName, handler) => {
-        const d = registerRoute(scope, routeName, handler);
+        const d = registerRoute(scope, routeName, handler, connection);
         if (d)
             disposers.push(d);
     };
@@ -766,11 +784,27 @@ function registerRoutes(scope, cfg) {
 }
 export function apply(ctx, config) {
     const cfg = config;
+    /**
+     * 取宿主的 connection 服务。
+     *
+     * 不写进 `inject` 依赖：它由 web 组合提供，但插件被装进没有 Connection 的
+     * 组合时不该因此停在 pending。拿不到就退回到路由内的本地判定。
+     * 用 `Reflect.get` 而不是属性读取，是因为该服务由 cordis 动态挂在 ctx 上。
+     */
+    const connectionOf = () => {
+        try {
+            const c = Reflect.get(ctx, 'connection');
+            return c && typeof c.requestRejection === 'function' ? c : undefined;
+        }
+        catch {
+            return undefined;
+        }
+    };
     // 契约走 patch 层双锚，这里只挂路由。见文件头注释。
     if (typeof ctx.inject === 'function') {
         ctx.inject(['webServer'], (scope) => {
             try {
-                registerRoutes(scope, cfg);
+                registerRoutes(scope, cfg, connectionOf());
             }
             catch (e) {
                 console.error(`[dsh-sashimi] 路由注册失败: ${e}`);

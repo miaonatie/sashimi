@@ -541,6 +541,21 @@ function readBody(req: ReqLike): Promise<string> {
   })
 }
 
+/**
+ * 宿主 `ctx.connection` 的信任面。
+ *
+ * 这是 Web 路由的官方准入校验：Host/Origin 栅栏挡 DNS rebinding 与跨站调用，
+ * 并额外校验浏览器登录态 cookie。宿主没有对外公开该包的类型（它属于浏览器侧），
+ * 所以这里按 `dsh-host-open-in-app` 的做法在本地声明最小结构。
+ */
+interface ConnectionHandle {
+  /**
+   * 返回 401/403 表示拒绝，undefined 表示放行。
+   * 参数只需要 headers，路由把整个 req 传进来也兼容。
+   */
+  requestRejection(request: { readonly headers: ReqLike['headers'] }): 401 | 403 | undefined
+}
+
 interface WebServerScope {
   /**
    * cordis 的 effect：execute 的返回值被当作 disposer，
@@ -563,6 +578,7 @@ function registerRoute(
   scope: WebServerScope,
   routeName: string,
   handler: (req: ReqLike, res: ResLike) => Promise<void> | void,
+  connection: ConnectionHandle | undefined,
 ): (() => void) | null {
   try {
     return scope.webServer.register({
@@ -577,6 +593,23 @@ function registerRoute(
           res.end()
           return
         }
+        // 第一道：宿主准入校验（Host/Origin 栅栏 + 登录态）。
+        if (connection) {
+          let rejection: 401 | 403 | undefined
+          try {
+            rejection = connection.requestRejection(req)
+          } catch {
+            // 宿主 API 变动不应让路由变成 500，退回到下面的本地判定。
+            rejection = undefined
+          }
+          if (rejection !== undefined) {
+            res.writeHead(rejection, { 'cache-control': 'no-store' })
+            res.end()
+            return
+          }
+        }
+        // 第二道：本地兜底。宿主没装 connection 时仍然有防护，
+        // 装了也不会因为上面放行而失去写请求的额外要求。
         if (!isTrusted(req)) return json(res, 403, { error: 'untrusted origin' })
         try {
           return await handler(req, res)
@@ -592,10 +625,10 @@ function registerRoute(
   }
 }
 
-function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
+function registerRoutes(scope: WebServerScope, cfg: ConfigShape, connection: ConnectionHandle | undefined): void {
   const disposers: (() => void)[] = []
   const reg = (routeName: string, handler: (req: ReqLike, res: ResLike) => Promise<void> | void): void => {
-    const d = registerRoute(scope, routeName, handler)
+    const d = registerRoute(scope, routeName, handler, connection)
     if (d) disposers.push(d)
   }
 
@@ -872,16 +905,33 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape): void {
 
 interface PluginCtx {
   inject?: (deps: string[], fn: (scope: WebServerScope) => void) => void
+  connection?: ConnectionHandle
 }
 
 export function apply(ctx: PluginCtx, config: ConfigShape): void {
   const cfg: ConfigShape = config
 
+  /**
+   * 取宿主的 connection 服务。
+   *
+   * 不写进 `inject` 依赖：它由 web 组合提供，但插件被装进没有 Connection 的
+   * 组合时不该因此停在 pending。拿不到就退回到路由内的本地判定。
+   * 用 `Reflect.get` 而不是属性读取，是因为该服务由 cordis 动态挂在 ctx 上。
+   */
+  const connectionOf = (): ConnectionHandle | undefined => {
+    try {
+      const c = Reflect.get(ctx, 'connection') as ConnectionHandle | undefined
+      return c && typeof c.requestRejection === 'function' ? c : undefined
+    } catch {
+      return undefined
+    }
+  }
+
   // 契约走 patch 层双锚，这里只挂路由。见文件头注释。
   if (typeof ctx.inject === 'function') {
     ctx.inject(['webServer'], (scope) => {
       try {
-        registerRoutes(scope, cfg)
+        registerRoutes(scope, cfg, connectionOf())
       } catch (e) {
         console.error(`[dsh-sashimi] 路由注册失败: ${e}`)
       }
