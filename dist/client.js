@@ -1229,22 +1229,6 @@ window.__ModuleLoader__.load({
       return h('div', { style: p.S.notice(p.tone) }, h('div', null, p.children))
     }
 
-    function Switch(p) {
-      return h(
-        'button',
-        {
-          style: p.S.sw(p.on),
-          role: 'switch',
-          'aria-checked': p.on ? 'true' : 'false',
-          onClick: function () {
-            p.onChange(!p.on)
-          },
-        },
-        h('span', { style: p.S.knob(p.on) }),
-      )
-    }
-
-    // 档位卡：选中项有实线边框 + 左侧色条 + 底色，视觉上一眼可辨
     // ── 契约 ──────────────────────────────────────────────────────────────
     function ContractTab(p) {
       var st = p.st
