@@ -80,10 +80,6 @@ export const Config = Schema.object({
     disableResultPruner: Schema.boolean()
         .default(true)
         .description('关闭工具结果裁剪，保留完整输出。'),
-    keepSnapshots: Schema.natural()
-        .min(1)
-        .default(5)
-        .description('保留多少个自动备份。「首次安装」那份始终保留，不占这个额度。'),
 });
 // ── 路径 ────────────────────────────────────────────────────────────────────
 function dshHome() {
@@ -125,6 +121,8 @@ function patchFile() {
 function detectTier(text) {
     return String(text ?? '').includes(BEGIN) ? 'sashimi' : 'official';
 }
+/** 自动备份保留份数。界面上不暴露——回滚主要靠关开关和切预设，这里只是兜底。 */
+const AUTO_BACKUP_KEEP = 5;
 /** 备份目录：$DSH_HOME/sashimi/snapshots。 */
 function snapsDir() {
     return path.join(dshHome(), 'sashimi', 'snapshots');
@@ -820,7 +818,6 @@ function registerRoutes(scope, cfg, connection) {
             'bashTimeoutMs',
             'maxOutputBytes',
             'maxInlineTokens',
-            'keepSnapshots',
         ]) {
             const n = Number(merged[k]);
             if (!Number.isFinite(n) || n <= 0) {
@@ -929,7 +926,7 @@ function registerRoutes(scope, cfg, connection) {
             return json(res, r.code, r.payload);
         const file = r.file;
         // 内容没变就不留档：切档位、点两次应用这类空操作不该产生备份。
-        // 只有真正改写了配置才存一份 before-apply，并按 keepSnapshots 裁掉旧的。
+        // 只有真正改写了配置才存一份 before-apply，并按 AUTO_BACKUP_KEEP 裁掉旧的。
         if (r.current === r.next) {
             json(res, 200, {
                 ok: true,
@@ -943,7 +940,7 @@ function registerRoutes(scope, cfg, connection) {
             });
             return;
         }
-        const snap = takeSnapshot('auto-before-apply', { keep: r.merged.keepSnapshots });
+        const snap = takeSnapshot('auto-before-apply', { keep: AUTO_BACKUP_KEEP });
         const backup = `${file}.sashimi-${Date.now()}.bak`;
         fs.copyFileSync(file, backup);
         atomicWrite(file, r.next);
