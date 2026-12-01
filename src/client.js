@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
         retry: 'Retry',
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
-        tabs: ['Overview', 'Contract', 'Settings'],
+        tabs: ['Overview', 'Contract', 'Presets', 'Settings'],
         sectionTiers: 'Mode',
         tierOfficial: 'Official',
         tierOfficialHint: 'No sashimi block. Your patch file as it stands.',
@@ -79,6 +79,29 @@ window.__ModuleLoader__.load({
         sectionSnaps: 'Snapshots',
         noSnaps: 'No snapshots yet',
         kindBaseline: 'Initial',
+        snapRename: 'Rename',
+        snapDelete: 'Delete',
+        snapDragHint: 'Drag to reorder',
+        snapBaselineLocked: 'The first backup cannot be deleted',
+        snapDeleted: 'Backup deleted',
+        snapRenamed: 'Renamed',
+        presetCurrent: 'Active preset',
+        presetBuiltin: 'Built-in',
+        presetCustom: 'Custom',
+        presetNew: 'New preset',
+        presetSaveAs: 'Save as preset',
+        presetSelect: 'Use',
+        presetSelected: 'In use',
+        presetDelete: 'Delete',
+        presetNeedsApply: 'Preset switched. Apply it on the Settings tab to write it into the config.',
+        presetDeleteBlocked: 'The active preset cannot be deleted.',
+        presetNameHint: 'Preset name (blank uses the id)',
+        presetIdHint: 'id: lowercase letters, digits, hyphens',
+        presetDescHint: 'One line on what this contract is for',
+        presetCreated: function (n) { return 'Preset ' + n + ' created' },
+        presetDeleted: function (n) { return 'Preset ' + n + ' deleted' },
+        presetEmpty: 'No custom presets yet. Edit the contract text and save it as a new one.',
+        presetBuiltinHint: 'Built-in presets cannot be renamed or deleted. Save as a custom preset to edit one.',
         kindAuto: 'Auto',
         kindManual: 'Manual',
         restore: 'Restore',
@@ -106,7 +129,7 @@ window.__ModuleLoader__.load({
         retry: '重试',
         refresh: '刷新',
         refreshing: '刷新中…',
-        tabs: ['总览', '契约正文', '参数'],
+        tabs: ['总览', '契约正文', '预设', '参数'],
         sectionTiers: '模式',
         tierOfficial: '官方',
         tierOfficialHint: '没有 sashimi 区块，你的配置保持原样。',
@@ -149,6 +172,29 @@ window.__ModuleLoader__.load({
         sectionSnaps: '快照',
         noSnaps: '还没有快照',
         kindBaseline: '首次',
+        snapRename: '改名',
+        snapDelete: '删除',
+        snapDragHint: '拖动可调整顺序',
+        snapBaselineLocked: '首次备份不能删除',
+        snapDeleted: '已删除备份',
+        snapRenamed: '已改名',
+        presetCurrent: '当前预设',
+        presetBuiltin: '内置',
+        presetCustom: '自定义',
+        presetNew: '新建预设',
+        presetSaveAs: '另存为预设',
+        presetSelect: '选用',
+        presetSelected: '使用中',
+        presetDelete: '删除',
+        presetNeedsApply: '预设已切换，回「参数」页应用后才会写进配置。',
+        presetDeleteBlocked: '当前选中的预设不能删除。',
+        presetNameHint: '预设名（留空则用 id）',
+        presetIdHint: 'id：小写字母、数字、连字符',
+        presetDescHint: '一句话说明这份契约的用途',
+        presetCreated: function (n) { return '已创建预设 ' + n },
+        presetDeleted: function (n) { return '已删除预设 ' + n },
+        presetEmpty: '还没有自定义预设。可以在「契约正文」里改好后另存为一份。',
+        presetBuiltinHint: '内置预设不能改名或删除，可另存为自定义预设后再改。',
         kindAuto: '自动',
         kindManual: '手动',
         restore: '回滚',
@@ -389,6 +435,7 @@ window.__ModuleLoader__.load({
       '--sashimi-blue-solid:rgb(37,99,235);',
       '--sashimi-blue-bg:rgba(65,118,230,.07);',
       '--sashimi-blue-soft:rgba(65,118,230,.14);',
+      '--sashimi-hover:rgba(65,118,230,.06);',
       '--sashimi-on-blue:#fff;',
       '}',
       'body[data-ds-dark-theme]{',
@@ -396,6 +443,7 @@ window.__ModuleLoader__.load({
       '--sashimi-blue-solid:rgb(65,118,230);',
       '--sashimi-blue-bg:rgba(86,134,254,.10);',
       '--sashimi-blue-soft:rgba(86,134,254,.18);',
+      '--sashimi-hover:rgba(86,134,254,.10);',
       '--sashimi-on-blue:#fff;',
       '}',
     ].join('')
@@ -508,21 +556,28 @@ window.__ModuleLoader__.load({
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
         tab: function (on) {
+          // 选中的标签不用整块蓝底：蓝+蓝在暗色主题下字会糊。
+          // 改成底部 2px 蓝线 + 主色文字，未选中用次级灰，对比清楚且不刺眼。
           return {
             flex: 1,
             padding: '9px 14px 10px',
             cursor: 'pointer',
             border: 'none',
             borderRadius: '8px 8px 0 0',
-            background: on ? BLUE_BG : 'transparent',
-            color: on ? BLUE : 'var(--dsw-alias-label-tertiary)',
+            background: 'transparent',
+            color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
             fontSize: 13.5,
-            fontWeight: on ? 640 : 430,
+            fontWeight: on ? 650 : 430,
             fontFamily: 'inherit',
-            transition: 'background .14s ease, color .14s ease',
+            transition: 'color .16s ease, background .16s ease',
             position: 'relative',
             marginBottom: -1,
             borderBottom: '2px solid ' + (on ? BLUE : 'transparent'),
+          }
+        },
+        tabHover: function (on) {
+          return {
+            background: on ? 'transparent' : 'var(--sashimi-hover)',
           }
         },
 
@@ -693,6 +748,25 @@ window.__ModuleLoader__.load({
           borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
         fieldLabel: { fontSize: 13.5, fontWeight: 580, color: 'var(--dsw-alias-label-primary)' },
+        /** 预设页的小号多行编辑框：按 rows 定高，内部滚动，不抢整页高度。 */
+        codeBox: function (rows) {
+          return {
+            width: '100%',
+            boxSizing: 'border-box',
+            height: Math.max(72, (Number(rows) || 6) * 19),
+            padding: '9px 11px',
+            borderRadius: 8,
+            border: '1px solid var(--dsw-alias-border-l2)',
+            background: 'var(--dsw-alias-bg-layer-1)',
+            color: 'var(--dsw-alias-label-primary)',
+            fontFamily: mono,
+            fontSize: 12,
+            lineHeight: 1.62,
+            resize: 'vertical',
+            outline: 'none',
+            transition: 'border-color .16s ease',
+          }
+        },
         fieldHint: { fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, maxWidth: 520 },
         ctrl: { display: 'flex', flexDirection: 'column', gap: 7, alignItems: 'flex-end' },
 
@@ -816,8 +890,46 @@ window.__ModuleLoader__.load({
           borderTop: '1px solid var(--dsw-alias-border-l1)',
           fontSize: 13,
         },
-        snapName: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-primary)', flex: 1, wordBreak: 'break-all' },
+        snapName: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
+        snapSub: { display: 'block', fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 2, wordBreak: 'break-all' },
         snapMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
+        snapGrip: {
+          cursor: 'grab',
+          color: 'var(--dsw-alias-label-quaternary)',
+          fontSize: 13,
+          letterSpacing: -1,
+          userSelect: 'none',
+          flexShrink: 0,
+        },
+
+        // ── 预设页 ────────────────────────────────────────────────────────
+        presetRow: function (on) {
+          return {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '11px 12px',
+            borderRadius: 9,
+            border: '1px solid ' + (on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
+            background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
+            transition: 'border-color .16s ease, background .16s ease',
+          }
+        },
+        presetName: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 4, lineHeight: 1.55 },
+        presetMeta: { fontFamily: mono, fontSize: 11, color: 'var(--dsw-alias-label-quaternary)', marginTop: 5 },
+        dim: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
+        input: {
+          padding: '8px 11px',
+          borderRadius: 8,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13,
+          fontFamily: 'inherit',
+          outline: 'none',
+          transition: 'border-color .16s ease',
+        },
 
         // ── 参数页 ────────────────────────────────────────────────────────
         // 改动高亮：整行左侧色条 + 淡底，与未改动行区分开
@@ -1615,6 +1727,245 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // ── 契约预设 ──────────────────────────────────────────────────────────
+    //
+    // 预设 = 一组三件套正文的命名集合。切换预设只改「读哪份文本」，
+    // 不动配置里其它任何东西；要落进配置仍需回参数页应用。
+    function PresetTab(p) {
+      var S = p.S
+      var L = p.L
+      var st = p.st
+
+      var listState = useState([])
+      var list = listState[0]
+      var setList = listState[1]
+      var curState = useState(p.preset || 'sashimi')
+      var cur = curState[0]
+      var setCur = curState[1]
+      var busyState = useState(false)
+      var busy = busyState[0]
+      var setBusy = busyState[1]
+      var msgState = useState(null)
+      var msg = msgState[0]
+      var setMsg = msgState[1]
+      // 新建表单：展开后才显示三个输入
+      var formState = useState(null)
+      var form = formState[0]
+      var setForm = formState[1]
+
+      var reload = useCallback(function () {
+        call('presets', undefined, L)
+          .then(function (j) {
+            setList(j.presets || [])
+            setCur(j.current || 'sashimi')
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }, [p.lang])
+
+      useEffect(function () {
+        reload()
+      }, [reload])
+
+      function select(id) {
+        if (id === cur) return
+        setBusy(true)
+        postJSON('preset', { action: 'select', id: id }, L)
+          .then(function (j) {
+            setCur(j.current)
+            setMsg({ tone: 'info', text: L.presetNeedsApply })
+            if (p.onChanged) p.onChanged()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      function remove(id) {
+        setBusy(true)
+        postJSON('preset', { action: 'delete', id: id }, L)
+          .then(function () {
+            setMsg({ tone: 'success', text: L.presetDeleted(id) })
+            reload()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      function create() {
+        if (!form) return
+        var id = String(form.id || '').trim().toLowerCase()
+        if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) {
+          setMsg({ tone: 'error', text: L.presetIdHint })
+          return
+        }
+        setBusy(true)
+        postJSON(
+          'preset',
+          {
+            action: 'save',
+            id: id,
+            name: String(form.name || '').trim(),
+            description: String(form.desc || '').trim(),
+            files: {
+              persona: String(form.persona || ''),
+              contract: String(form.contract || ''),
+              anchor: String(form.anchor || ''),
+            },
+          },
+          L,
+        )
+          .then(function (j) {
+            setMsg({ tone: 'success', text: L.presetCreated(j.preset.name) })
+            setForm(null)
+            reload()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      // 从当前选中的预设置顶一份草稿，省去从空白开始写
+      function startFromCurrent() {
+        call('preset?id=' + encodeURIComponent(cur), undefined, L)
+          .then(function (j) {
+            var f = j.preset.files || {}
+            setForm({
+              id: cur === 'official' ? 'my-contract' : cur + '-copy',
+              name: '',
+              desc: '',
+              persona: f.persona || '',
+              contract: f.contract || '',
+              anchor: f.anchor || '',
+            })
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }
+
+      function field(label, key, rows, hint) {
+        return h(
+          'div',
+          { key: key, style: { display: 'flex', flexDirection: 'column', gap: 5 } },
+          h('div', { style: S.fieldLabel }, label, hint ? h('span', { style: { opacity: .7, fontWeight: 400 } }, '  ' + hint) : null),
+          h('textarea', {
+            style: S.codeBox(rows || 6),
+            value: form[key] || '',
+            onChange: function (e) {
+              var v = e.target.value
+              setForm(function (prev) { return Object.assign({}, prev, { [key]: v }) })
+            },
+          }),
+        )
+      }
+
+      var rows = list.map(function (pr) {
+        var on = pr.id === cur
+        return h(
+          'div',
+          { key: pr.id, style: S.presetRow(on) },
+          h(
+            'div',
+            { style: { flex: 1, minWidth: 0 } },
+            h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('span', { style: S.presetName }, pr.name),
+              h(Badge, { S: S, tone: pr.builtin ? 'info' : 'success' }, pr.builtin ? L.presetBuiltin : L.presetCustom),
+              on ? h(Badge, { S: S, tone: 'business' }, L.presetSelected) : null,
+            ),
+            pr.description
+              ? h('div', { style: S.presetDesc }, pr.description)
+              : null,
+            h('div', { style: S.presetMeta }, pr.id + ' · ' + Math.round(pr.bytes / 1024) + ' KB'),
+          ),
+          h('span', { style: { display: 'flex', gap: 6, flexShrink: 0 } },
+            on
+              ? null
+              : h(Btn, { S: S, variant: 'primary', onClick: function () { select(pr.id) }, disabled: busy }, L.presetSelect),
+            pr.builtin
+              ? null
+              : h(Btn, { S: S, onClick: function () { remove(pr.id) }, disabled: busy || on, title: on ? L.presetDeleteBlocked : '' }, L.presetDelete),
+          ),
+        )
+      })
+
+      return h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+        h(
+          'div',
+          { style: S.card },
+          h(
+            'div',
+            { style: S.cardHead },
+            h('div', { style: S.cardTitle }, L.presetCurrent + '：' + ((list.find(function (x) { return x.id === cur }) || {}).name || cur)),
+            h(Btn, { S: S, onClick: startFromCurrent, disabled: busy }, L.presetNew),
+          ),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 8 }) },
+            rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty),
+            h('div', { style: Object.assign({}, S.dim, { marginTop: 4 }) }, L.presetBuiltinHint),
+          ),
+        ),
+        form
+          ? h(
+              'div',
+              { style: S.card },
+              h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.presetSaveAs)),
+              h(
+                'div',
+                { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 12 }) },
+                h('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' } },
+                  h('input', {
+                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
+                    placeholder: L.presetIdHint,
+                    value: form.id || '',
+                    onChange: function (e) {
+                      var v = e.target.value
+                      setForm(function (prev) { return Object.assign({}, prev, { id: v }) })
+                    },
+                  }),
+                  h('input', {
+                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
+                    placeholder: L.presetNameHint,
+                    value: form.name || '',
+                    onChange: function (e) {
+                      var v = e.target.value
+                      setForm(function (prev) { return Object.assign({}, prev, { name: v }) })
+                    },
+                  }),
+                ),
+                h('input', {
+                  style: S.input,
+                  placeholder: L.presetDescHint,
+                  value: form.desc || '',
+                  onChange: function (e) {
+                    var v = e.target.value
+                    setForm(function (prev) { return Object.assign({}, prev, { desc: v }) })
+                  },
+                }),
+                field('persona.md  头部身份', 'persona', 5),
+                field('contract.md  主体契约', 'contract', 10),
+                field('anchor.md  尾部锚点', 'anchor', 5),
+                h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } },
+                  h(Btn, { S: S, onClick: function () { setForm(null) }, disabled: busy }, '取消'),
+                  h(Btn, { S: S, variant: 'primary', onClick: create, disabled: busy }, L.presetSaveAs),
+                ),
+              ),
+            )
+          : null,
+        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
+      )
+    }
+
     // ── 主面板 ────────────────────────────────────────────────────────────
     function Panel() {
       var S = useMemo(makeStyles, [])
@@ -1634,7 +1985,10 @@ window.__ModuleLoader__.load({
       var stState = useState(null)
       var st = stState[0]
       var setSt = stState[1]
-      var tierState = useState('user')
+      var tierState = useState('official')
+      var presetState = useState('sashimi')
+      var presetId = presetState[0]
+      var setPresetId = presetState[1]
       var tier = tierState[0]
       var setTier = tierState[1]
       var snapsState = useState([])
@@ -1662,6 +2016,7 @@ window.__ModuleLoader__.load({
           .then(function (j) {
             setSt(j.state)
             if (j.tier) setTier(j.tier)
+            if (j.preset) setPresetId(j.preset)
             if (j.snaps) setSnaps(j.snaps)
             setErr(null)
           })
@@ -1736,6 +2091,44 @@ window.__ModuleLoader__.load({
           .then(function () {
             setActing(false)
           })
+      }
+
+      /** 快照改名：只改 settings.json 里的显示名，不移动文件。 */
+      function doRenameSnap(name) {
+        var cur = (snaps.find(function (s) { return s.name === name }) || {}).label || ''
+        var next = window.prompt(L.snapRename, cur || name)
+        if (next === null) return
+        postJSON('snapshot-manage', { action: 'rename', name: name, label: String(next).trim() }, L)
+          .then(function () {
+            setMsg({ tone: 'success', text: L.snapRenamed })
+            return refresh()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }
+
+      function doDeleteSnap(name) {
+        postJSON('snapshot-manage', { action: 'delete', name: name }, L)
+          .then(function () {
+            setMsg({ tone: 'success', text: L.snapDeleted })
+            return refresh()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }
+
+      /** 拖动结束后把新顺序整条提交，后端只存位次。 */
+      function doReorder(from, to) {
+        if (from === to || from < 0 || to < 0) return
+        var names = snaps.map(function (s) { return s.name })
+        var moved = names.splice(from, 1)[0]
+        if (moved === undefined) return
+        names.splice(to, 0, moved)
+        postJSON('snapshot-manage', { action: 'order', names: names }, L)
+          .then(function () { return refresh() })
+          .catch(function () { /* 排序失败不打扰用户，刷新回来即是旧序 */ })
       }
 
       function doRestore(name) {
@@ -1822,6 +2215,7 @@ window.__ModuleLoader__.load({
       var body = null
       if (tab === 0) body = h(Overview, { st: st, S: S, L: L, tier: tier, tierInfo: info, onSwitch: doSwitch, switching: acting })
       else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, onSaved: refresh })
+      else if (tab === 2) body = h(PresetTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onChanged: refresh })
       else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
 
       // 快照区始终在参数页底部，也放在总览，方便随手存/回滚
@@ -1839,21 +2233,55 @@ window.__ModuleLoader__.load({
           { style: Object.assign({}, S.cardBody, { paddingTop: 6 }) },
           snaps.length === 0
             ? h('div', { style: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)' } }, L.noSnaps)
-            : snaps.slice(0, 8).map(function (s) {
+            : snaps.slice(0, 12).map(function (s, idx) {
                 var kindLabel =
                   s.kind === 'baseline' ? L.kindBaseline : s.kind === 'manual' ? L.kindManual : L.kindAuto
-                // baseline 用 business（中性蓝），manual 用 success，auto 用 warn。
-                // 这里必须是 DSH 真实存在的状态色，否则 --dsw-alias-state-*-tertiary 取不到值。
+                // 三种来源各用一种状态色：首次=中性蓝，手动=绿，自动=黄。
                 var kindTone = s.kind === 'baseline' ? 'business' : s.kind === 'manual' ? 'success' : 'warn'
+                var locked = s.kind === 'baseline'
                 return h(
                   'div',
-                  { key: s.name, style: S.snapRow },
-                  h('span', { style: S.snapName }, s.name),
+                  {
+                    key: s.name,
+                    style: S.snapRow,
+                    draggable: true,
+                    onDragStart: function (e) {
+                      // 用 dataTransfer 带序号，跨浏览器都稳
+                      try { e.dataTransfer.setData('text/plain', String(idx)) } catch (_) {}
+                      e.dataTransfer.effectAllowed = 'move'
+                    },
+                    onDragOver: function (e) {
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'move'
+                    },
+                    onDrop: function (e) {
+                      e.preventDefault()
+                      var from = -1
+                      try { from = parseInt(e.dataTransfer.getData('text/plain'), 10) } catch (_) {}
+                      doReorder(from, idx)
+                    },
+                  },
+                  h('span', { style: S.snapGrip, title: L.snapDragHint }, '⣿'),
+                  h(
+                    'span',
+                    { style: { flex: 1, minWidth: 0 } },
+                    h('span', { style: S.snapName }, s.label || s.name),
+                    s.label
+                      ? h('span', { style: S.snapSub }, s.name)
+                      : null,
+                  ),
                   h(Badge, { S: S, tone: kindTone }, kindLabel),
                   h('span', { style: S.snapMeta }, Math.round(s.bytes / 1024) + ' KB'),
+                  h(Btn, { S: S, onClick: function () { doRenameSnap(s.name) }, disabled: acting }, L.snapRename),
+                  locked
+                    ? null
+                    : h(Btn, { S: S, onClick: function () { doDeleteSnap(s.name) }, disabled: acting, title: L.snapBaselineLocked }, L.snapDelete),
                   h(Btn, { S: S, onClick: function () { doRestore(s.name) }, disabled: acting }, L.restore),
                 )
               }),
+          snaps.length > 0
+            ? h('div', { style: Object.assign({}, S.snapMeta, { marginTop: 8 }) }, L.snapDragHint)
+            : null,
         ),
       )
 

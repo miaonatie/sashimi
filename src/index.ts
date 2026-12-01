@@ -172,6 +172,10 @@ interface Snap {
   kind: 'baseline' | 'auto' | 'manual'
   /** 指纹，用于跳过无变化的重复备份。 */
   hash: string
+  /** 用户改过的显示名，存在 settings.json 的 snapLabels 里。 */
+  label?: string
+  /** 手动排序位次，小的在前；未设置时按时间倒序。 */
+  order?: number
 }
 
 /** 一个稳定的小指纹：长度 + FNV-1a，够区分内容而不必引依赖。 */
@@ -199,25 +203,38 @@ function listSnapshots(): Snap[] {
   } catch {
     return []
   }
+  // 显示名与手动排序存在 settings.json，跟着快照文件名走，所以改名不移动文件。
+  const settings = readSettings()
+  const labels = (settings.snapLabels || {}) as Record<string, string>
+  const orders = (settings.snapOrder || {}) as Record<string, number>
   const out: Snap[] = []
   for (const n of names) {
     const full = path.join(dir, n)
     try {
       const st = fs.statSync(full)
       const text = fs.readFileSync(full, 'utf8')
+      const base = n.replace(/\.patch\.yml$/, '')
       out.push({
-        name: n.replace(/\.patch\.yml$/, ''),
+        name: base,
         bytes: st.size,
         time: st.mtime.toISOString(),
         tier: detectTier(text),
         kind: kindOf(n),
         hash: fingerprint(text),
+        label: labels[base],
+        order: orders[base],
       })
     } catch {
       /* 读不到就跳过 */
     }
   }
-  return out.sort((a, b) => (a.time < b.time ? 1 : -1))
+  // 有手动位次的排前面，位次相同或未设置的按时间倒序。
+  return out.sort((a, b) => {
+    const ao = typeof a.order === 'number' ? a.order : Number.POSITIVE_INFINITY
+    const bo = typeof b.order === 'number' ? b.order : Number.POSITIVE_INFINITY
+    if (ao !== bo) return ao - bo
+    return a.time < b.time ? 1 : -1
+  })
 }
 
 /**
@@ -348,6 +365,186 @@ function readContractFile(rel: string): string {
   }
 }
 
+// ── 契约预设 ────────────────────────────────────────────────────────────────
+//
+// 预设是一组三件套正文（persona / contract / anchor）的命名集合。
+// 内置的从包内 contract/ 读；用户新建的存 $DSH_HOME/sashimi/presets/<id>.json，
+// 各自独立，切换预设只是换读哪一份，不动磁盘上的配置。
+
+interface Preset {
+  id: string
+  name: string
+  /** 内置预设不可删除、不可改名，但内容可以「另存为」到自定义。 */
+  builtin: boolean
+  description: string
+  /** 三个文件的正文；内置预设在读取时填充。 */
+  files: { persona: string; contract: string; anchor: string }
+}
+
+interface PresetMeta {
+  id: string
+  name: string
+  builtin: boolean
+  description: string
+  bytes: number
+}
+
+function presetsDir(): string {
+  return path.join(dshHome(), 'sashimi', 'presets')
+}
+
+/** 当前选中的预设 id，存在 settings.json 里，与 config 分开。 */
+function settingsPath(): string {
+  return path.join(dshHome(), 'sashimi', 'settings.json')
+}
+
+interface PluginSettings {
+  preset?: string
+  keepSnapshots?: number
+  /** 快照显示名，键是快照文件名（不含 .patch.yml）。 */
+  snapLabels?: Record<string, string>
+  /** 快照手动位次，键同上；不带 order 的按时间倒序排在其后。 */
+  snapOrder?: Record<string, number>
+}
+
+function readSettings(): PluginSettings {
+  try {
+    return JSON.parse(fs.readFileSync(settingsPath(), 'utf8')) as PluginSettings
+  } catch {
+    return {}
+  }
+}
+
+function writeSettings(patch: PluginSettings): void {
+  const next = { ...readSettings(), ...patch }
+  atomicWrite(settingsPath(), `${JSON.stringify(next, null, 2)}\n`)
+}
+
+/** 预设 id 只允许小写字母、数字、连字符，避免路径穿越。 */
+function safeId(id: string): string {
+  return /^[a-z0-9][a-z0-9-]{0,47}$/.test(id) ? id : ''
+}
+
+/** 内置预设：正文来自包内 contract/。 */
+const BUILTIN_PRESETS: { id: string; name: string; description: string }[] = [
+  {
+    id: 'sashimi',
+    name: 'sashimi',
+    description: '完整交付契约：头部身份、主体契约、尾部锚点，注入首尾两端。',
+  },
+  {
+    id: 'official',
+    name: '官方',
+    description: '不注入任何正文，等同发行版默认的 system prompt。',
+  },
+]
+
+function builtinFiles(id: string): { persona: string; contract: string; anchor: string } {
+  if (id === 'official') return { persona: '', contract: '', anchor: '' }
+  return {
+    persona: readContractFile('contract/persona.md'),
+    contract: readContractFile('contract/contract.md'),
+    anchor: readContractFile('contract/anchor.md'),
+  }
+}
+
+function customPresetPath(id: string): string {
+  return path.join(presetsDir(), `${id}.json`)
+}
+
+/** 列出全部预设（内置 + 自定义），自定义按文件名排序。 */
+function listPresets(): PresetMeta[] {
+  const out: PresetMeta[] = BUILTIN_PRESETS.map((b) => {
+    const f = builtinFiles(b.id)
+    const bytes = Buffer.byteLength(f.persona + f.contract + f.anchor, 'utf8')
+    return { id: b.id, name: b.name, builtin: true, description: b.description, bytes }
+  })
+  let names: string[] = []
+  try {
+    names = fs.readdirSync(presetsDir()).filter((n) => n.endsWith('.json')).sort()
+  } catch {
+    return out
+  }
+  for (const n of names) {
+    const id = n.replace(/\.json$/, '')
+    try {
+      const p = JSON.parse(fs.readFileSync(customPresetPath(id), 'utf8')) as Preset
+      const bytes = Buffer.byteLength(
+        String(p.files?.persona || '') + String(p.files?.contract || '') + String(p.files?.anchor || ''),
+        'utf8',
+      )
+      out.push({
+        id,
+        name: String(p.name || id),
+        builtin: false,
+        description: String(p.description || ''),
+        bytes,
+      })
+    } catch {
+      /* 坏文件跳过，不让一个手改坏的 JSON 拖垮整张列表 */
+    }
+  }
+  return out
+}
+
+/** 读一个预设的正文；找不到时退回内置 sashimi，保证总有东西可用。 */
+function loadPreset(id: string): Preset {
+  const meta = listPresets().find((p) => p.id === id)
+  if (!meta) return loadPreset('sashimi')
+  if (meta.builtin) return { ...meta, files: builtinFiles(meta.id) }
+  try {
+    const raw = JSON.parse(fs.readFileSync(customPresetPath(meta.id), 'utf8')) as Partial<Preset>
+    return {
+      ...meta,
+      files: {
+        persona: String(raw.files?.persona || ''),
+        contract: String(raw.files?.contract || ''),
+        anchor: String(raw.files?.anchor || ''),
+      },
+    }
+  } catch {
+    return { ...meta, files: { persona: '', contract: '', anchor: '' } }
+  }
+}
+
+/** 当前生效的预设 id；没设过或指向已删除的自定义时回落到 sashimi。 */
+function currentPresetId(): string {
+  const want = String(readSettings().preset || '')
+  if (safeId(want) && listPresets().some((p) => p.id === want)) return want
+  return 'sashimi'
+}
+
+function saveCustomPreset(id: string, name: string, description: string, files: Record<string, string>): PresetMeta {
+  const clean = safeId(id)
+  if (!clean) throw new Error(`预设 id 不合法：${id}`)
+  if (BUILTIN_PRESETS.some((b) => b.id === clean)) throw new Error(`不能覆盖内置预设：${clean}`)
+  const payload: Preset = {
+    id: clean,
+    name: name || clean,
+    builtin: false,
+    description,
+    files: {
+      persona: String(files.persona || ''),
+      contract: String(files.contract || ''),
+      anchor: String(files.anchor || ''),
+    },
+  }
+  atomicWrite(customPresetPath(clean), `${JSON.stringify(payload, null, 2)}\n`)
+  const bytes = Buffer.byteLength(payload.files.persona + payload.files.contract + payload.files.anchor, 'utf8')
+  return { id: clean, name: payload.name, builtin: false, description, bytes }
+}
+
+function deleteCustomPreset(id: string): boolean {
+  const clean = safeId(id)
+  if (!clean || BUILTIN_PRESETS.some((b) => b.id === clean)) return false
+  try {
+    fs.unlinkSync(customPresetPath(clean))
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** 替换人格占位符，必须在 DSH 模板转义之前。 */
 function applyIdentity(text: string, cfg: ConfigShape): string {
   return String(text || '')
@@ -371,8 +568,14 @@ interface LoadedContract {
 }
 
 function loadContract(cfg: ConfigShape): LoadedContract {
-  const raw: Record<string, string> = {}
-  for (const f of CONTRACT_FILES) raw[f.key] = readContractFile(f.rel)
+  // 正文来源是当前选中的预设，而不是写死的 contract/ 目录。
+  // 这样切换预设就是换一份文本，配置里的其余部分一个字都不用动。
+  const preset = loadPreset(currentPresetId())
+  const raw: Record<string, string> = {
+    persona: preset.files.persona,
+    contract: preset.files.contract,
+    anchor: preset.files.anchor,
+  }
   const prefix = escapeInterp(applyIdentity(raw.persona, cfg))
   const suffix = escapeInterp(
     [applyIdentity(raw.contract, cfg), applyIdentity(raw.anchor, cfg)].filter(Boolean).join('\n\n'),
@@ -741,8 +944,10 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape, connection: Con
     json(res, 200, {
       ok: true,
       state: readState(cfg),
+      preset: currentPresetId(),
+      presets: listPresets(),
       tier: detectTier(fs.existsSync(patchFile()) ? fs.readFileSync(patchFile(), 'utf8') : ''),
-      snaps: listSnapshots().slice(0, 20),
+      snaps: listSnapshots().slice(0, 40),
     }),
   )
 
@@ -959,6 +1164,134 @@ function registerRoutes(scope: WebServerScope, cfg: ConfigShape, connection: Con
     fs.copyFileSync(file, backup)
     atomicWrite(file, body)
     json(res, 200, { ok: true, changed: true, backup, bytes: Buffer.byteLength(body, 'utf8'), restartRequired: true })
+  })
+
+  // ── 预设 ────────────────────────────────────────────────────────────────
+  // 预设只换正文，不改配置。切换预设后需要重新 apply 才会写进受管块。
+  reg('presets', (req, res) => {
+    json(res, 200, { ok: true, current: currentPresetId(), presets: listPresets() })
+  })
+
+  reg('preset', async (req, res) => {
+    const url = new URL(String(req.url), 'http://localhost')
+    const id = url.searchParams.get('id') || ''
+
+    if (req.method === 'GET') {
+      if (!safeId(id) || !listPresets().some((p) => p.id === id)) {
+        return json(res, 400, { error: `未知预设 ${id}` })
+      }
+      const p = loadPreset(id)
+      json(res, 200, { ok: true, preset: { id: p.id, name: p.name, builtin: p.builtin, description: p.description, files: p.files } })
+      return
+    }
+
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    let body: {
+      action?: string
+      id?: string
+      name?: string
+      description?: string
+      files?: Record<string, string>
+    } = {}
+    try {
+      body = JSON.parse((await readBody(req)) || '{}')
+    } catch {
+      return json(res, 400, { error: 'invalid body' })
+    }
+
+    const action = String(body.action || '')
+    const target = String(body.id || '')
+
+    try {
+      if (action === 'select') {
+        if (!listPresets().some((p) => p.id === target)) {
+          return json(res, 400, { error: `未知预设 ${target}` })
+        }
+        writeSettings({ preset: target })
+        return json(res, 200, { ok: true, current: target, restartRequired: false, reapplyNeeded: true })
+      }
+      if (action === 'save') {
+        const meta = saveCustomPreset(
+          target,
+          String(body.name || ''),
+          String(body.description || ''),
+          (body.files || {}) as Record<string, string>,
+        )
+        return json(res, 200, { ok: true, preset: meta })
+      }
+      if (action === 'delete') {
+        if (currentPresetId() === target) {
+          return json(res, 400, { error: '不能删除当前选中的预设，先切到别的预设' })
+        }
+        const gone = deleteCustomPreset(target)
+        return gone
+          ? json(res, 200, { ok: true, deleted: target })
+          : json(res, 400, { error: `无法删除 ${target}（内置预设或不存在）` })
+      }
+      return json(res, 400, { error: `未知操作 ${action}` })
+    } catch (e) {
+      return json(res, 400, { error: String(e instanceof Error ? e.message : e) })
+    }
+  })
+
+  // ── 快照管理 ────────────────────────────────────────────────────────────
+  reg('snapshot-manage', async (req, res) => {
+    if (req.method !== 'POST') return json(res, 405, { error: 'POST only' })
+    let body: { action?: string; name?: string; label?: string; names?: string[] } = {}
+    try {
+      body = JSON.parse((await readBody(req)) || '{}')
+    } catch {
+      return json(res, 400, { error: 'invalid body' })
+    }
+    const action = String(body.action || '')
+    const name = String(body.name || '')
+    const settings = readSettings()
+
+    if (action === 'rename') {
+      if (!name) return json(res, 400, { error: 'name required' })
+      const exists = listSnapshots().some((s) => s.name === name)
+      if (!exists) return json(res, 400, { error: `找不到快照 ${name}` })
+      const labels = { ...(settings.snapLabels || {}) }
+      const next = String(body.label || '').trim().slice(0, 80)
+      if (next) labels[name] = next
+      else delete labels[name]
+      writeSettings({ snapLabels: labels })
+      return json(res, 200, { ok: true, name, label: next || null })
+    }
+
+    if (action === 'delete') {
+      if (!name) return json(res, 400, { error: 'name required' })
+      const file = path.join(snapsDir(), `${name}.patch.yml`)
+      if (!fs.existsSync(file)) return json(res, 400, { error: `找不到快照 ${name}` })
+      // 首次备份是唯一能回到"装插件那一刻"的还原点，不允许用户误删。
+      if (kindOf(`${name}.patch.yml`) === 'baseline') {
+        return json(res, 400, { error: '首次备份不能删除，它是回到安装前状态的唯一还原点' })
+      }
+      try {
+        fs.unlinkSync(file)
+      } catch (e) {
+        return json(res, 500, { error: String(e instanceof Error ? e.message : e) })
+      }
+      const labels = { ...(settings.snapLabels || {}) }
+      const orders = { ...(settings.snapOrder || {}) }
+      delete labels[name]
+      delete orders[name]
+      writeSettings({ snapLabels: labels, snapOrder: orders })
+      return json(res, 200, { ok: true, deleted: name })
+    }
+
+    if (action === 'order') {
+      const names = Array.isArray(body.names) ? body.names.map(String) : []
+      if (names.length === 0) return json(res, 400, { error: 'names required' })
+      const orders: Record<string, number> = {}
+      names.forEach((n, i) => {
+        orders[n] = i
+      })
+      writeSettings({ snapOrder: orders })
+      return json(res, 200, { ok: true, count: names.length })
+    }
+
+    return json(res, 400, { error: `未知操作 ${action}` })
   })
 
   // ── 快照 ────────────────────────────────────────────────────────────────
