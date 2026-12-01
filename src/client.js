@@ -1229,6 +1229,101 @@ window.__ModuleLoader__.load({
       return h('div', { style: p.S.notice(p.tone) }, h('div', null, p.children))
     }
 
+    function Overview(p) {
+      var st = p.st
+      var S = p.S
+      var L = p.L
+      var tier = p.tier
+      var info = p.tierInfo
+
+      var rows = []
+      rows.push(h('span', { key: 'a', style: S.k }, L.profile))
+      rows.push(h('span', { key: 'b', style: S.mono }, st.profile))
+      rows.push(h('span', { key: 'c', style: S.k }, L.configFile))
+      rows.push(
+        h(
+          'span',
+          { key: 'd', style: S.mono },
+          st.patchExists ? st.patchFile + '  ·  ' + Math.round(st.patchBytes / 1024) + ' KB  ·  ' + info.entries + ' entries' : L.missing,
+        ),
+      )
+      rows.push(h('span', { key: 'e', style: S.k }, L.injection))
+      rows.push(
+        h(
+          'span',
+          { key: 'f' },
+          h(Badge, { S: S, tone: st.applied ? 'success' : 'warn' }, st.applied ? L.active : L.inactive),
+        ),
+      )
+
+      var cRows = []
+      st.contract.forEach(function (c) {
+        cRows.push(h('span', { key: c.key + 'l', style: S.k }, c.label + '  ·  order ' + c.order))
+        cRows.push(
+          h(
+            'span',
+            { key: c.key + 'v', style: S.mono },
+            c.exists ? c.bytes + ' B  ·  ' + c.lines + ' lines' : h(Badge, { S: S, tone: 'error' }, L.missing),
+          ),
+        )
+      })
+      cRows.push(h('span', { key: 'tl', style: S.k }, L.effectiveTotal))
+      cRows.push(h('span', { key: 'tv', style: Object.assign({}, S.mono, { fontWeight: 620, color: 'var(--dsw-alias-label-primary)' }) }, st.effective.totalBytes + ' B'))
+
+      var pct = Math.min(100, (st.effective.totalBytes / 60000) * 100)
+
+      return h(
+        'div',
+        null,
+        // 一个开关，没有卡片可选。开 = sashimi 注入生效，关 = 回到你自己的配置。
+        h(
+          'div',
+          { style: S.card },
+          h(
+            'div',
+            { style: S.cardHead },
+            h('div', { style: S.cardTitle }, L.sectionTiers),
+            h(Switch, {
+              S: S,
+              on: tier === 'sashimi',
+              disabled: p.switching,
+              label: tier === 'sashimi' ? L.tierSashimi : L.tierOfficial,
+              onChange: function () {
+                p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi')
+              },
+            }),
+          ),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { paddingTop: 4 }) },
+            h('div', { style: S.dim }, tier === 'sashimi' ? L.tierSashimiHint : L.tierOfficialHint),
+          ),
+        ),
+        h(
+          'div',
+          { style: S.card },
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionRuntime)),
+          h('div', { style: S.cardBody }, h('div', { style: S.kv }, rows)),
+        ),
+        h(
+          'div',
+          { style: S.card },
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionContract)),
+          h(
+            'div',
+            { style: S.cardBody },
+            h('div', { style: S.kv }, cRows),
+            h('div', { style: S.bar }, h('div', { style: S.barFill(pct) })),
+            h(
+              'div',
+              { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 8 } },
+              L.headTail(st.effective.prefixBytes + ' B', st.effective.suffixBytes + ' B'),
+            ),
+          ),
+        ),
+      )
+    }
+
     // ── 契约 ──────────────────────────────────────────────────────────────
     function ContractTab(p) {
       var st = p.st
