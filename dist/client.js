@@ -36,12 +36,15 @@ window.__ModuleLoader__.load({
         retry: 'Retry',
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
-        tabs: ['Overview', 'Contract', 'Settings'],
+        tabs: ['Overview', 'Contract', 'Presets', 'Settings'],
         sectionTiers: 'Mode',
         tierOfficial: 'Official',
-        tierSashimiHint: 'Injected at both ends of the system prompt. Restart DSH after toggling.',
-        cancel: 'Cancel',
-        presetCopyHint: 'Copies the current preset text as your starting point. Stored locally under ~/.dsh/sashimi/presets.',
+        presetCompare: 'Compare', presetCopy: 'Duplicate', presetRename: 'Rename', presetDelete: 'Delete',
+        presetCopyTitle: 'Duplicate as custom preset', presetRenameTitle: 'Rename preset',
+        presetCopied: function (n) { return 'Copied to ' + n }, presetRenamed: 'Renamed',
+        presetReadOnly: 'Built-in preset, read-only. Duplicate it to edit.',
+        presetSashimiHint: 'Injected at both ends. Restart DSH after toggling.',
+        confirm: 'Confirm', close: 'Close', cancel: 'Cancel',
         tierOfficialHint: 'No sashimi block. Your patch file as it stands.',
         tierSashimi: 'sashimi',
         tierSashimiHint: 'Contract injected, limits raised.',
@@ -132,12 +135,15 @@ window.__ModuleLoader__.load({
         retry: '重试',
         refresh: '刷新',
         refreshing: '刷新中…',
-        tabs: ['总览', '契约正文', '参数'],
+        tabs: ['总览', '契约正文', '预设', '参数'],
         sectionTiers: '模式',
         tierOfficial: '官方',
-        tierSashimiHint: '注入到 system prompt 首尾两端。切换后需要重启 DSH。',
-        cancel: '取消',
-        presetCopyHint: '会把当前预设的正文复制一份作为起点。存在 ~/.dsh/sashimi/presets 下。',
+        presetCompare: '对比', presetCopy: '复制', presetRename: '改名', presetDelete: '删除',
+        presetCopyTitle: '复制为自定义预设', presetRenameTitle: '重命名预设',
+        presetCopied: function (n) { return '已复制为 ' + n }, presetRenamed: '已改名',
+        presetReadOnly: '内置预设，只读。想改先复制一份。',
+        presetSashimiHint: '注入到首尾两端。切换后需重启 DSH。',
+        confirm: '确定', close: '关闭', cancel: '取消',
         tierOfficialHint: '没有 sashimi 区块，你的配置保持原样。',
         tierSashimi: 'sashimi',
         tierSashimiHint: '契约已注入，限额已放开。',
@@ -820,30 +826,43 @@ window.__ModuleLoader__.load({
           display: 'block',
         },
 
+        // 窄长轨 36×20 + 圆钮 14，钮贴两端；旧版 padding 撑开的胶囊整个是圆的，看不出档位
         sw: function (on) {
           return {
             position: 'relative',
-            width: 40,
-            height: 23,
-            borderRadius: 999,
-            border: '1px solid ' + (on ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-border-l3)'),
-            padding: 0,
-            cursor: 'pointer',
-            background: on ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-bg-layer-3)',
-            transition: 'background .16s ease, border-color .16s ease',
+            display: 'inline-block',
+            width: 36,
+            height: 20,
             flexShrink: 0,
+            padding: 0,
+            borderRadius: 10,
+            border: '1px solid ' + (on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l3)'),
+            background: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-bg-layer-3)',
+            cursor: 'pointer',
+            transition: 'background .2s ease, border-color .2s ease',
+            verticalAlign: 'middle',
           }
         },
         knob: function (on) {
           return {
             position: 'absolute',
-            top: 3,
-            left: on ? 20 : 3,
-            width: 15,
-            height: 15,
+            top: 2,
+            left: on ? 17 : 2,
+            width: 14,
+            height: 14,
             borderRadius: '50%',
-            background: on ? 'var(--dsw-alias-bg-base)' : 'var(--dsw-alias-label-tertiary)',
-            transition: 'left .16s ease',
+            background: on ? '#fff' : 'var(--dsw-alias-label-tertiary)',
+            boxShadow: on ? '0 1px 2px rgba(0,0,0,.22)' : 'none',
+            transition: 'left .2s ease, background .2s ease',
+          }
+        },
+        swWrap: { display: 'inline-flex', alignItems: 'center', gap: 9 },
+        swLabel: function (on) {
+          return {
+            fontSize: 12.5,
+            fontWeight: 600,
+            color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
+            whiteSpace: 'nowrap',
           }
         },
 
@@ -882,6 +901,74 @@ window.__ModuleLoader__.load({
           }
         },
 
+        presetBarWrap: { marginBottom: 12 },
+        presetBar: {
+          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
+          paddingBottom: 11, borderBottom: '1px solid var(--dsw-alias-border-l2)',
+        },
+        presetBarLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
+        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 8, lineHeight: 1.55 },
+        select: {
+          padding: '6px 26px 6px 10px', borderRadius: 8,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', outline: 'none', appearance: 'none',
+          backgroundImage: 'linear-gradient(45deg,transparent 50%,var(--dsw-alias-label-tertiary) 50%),linear-gradient(135deg,var(--dsw-alias-label-tertiary) 50%,transparent 50%)',
+          backgroundPosition: 'calc(100% - 14px) 50%,calc(100% - 9px) 50%',
+          backgroundSize: '5px 5px,5px 5px', backgroundRepeat: 'no-repeat',
+        },
+        codeBox: function (rows) {
+          return {
+            width: '100%', boxSizing: 'border-box',
+            height: Math.max(70, (Number(rows) || 6) * 19),
+            padding: '9px 11px', borderRadius: 8,
+            border: '1px solid var(--dsw-alias-border-l2)',
+            background: 'var(--dsw-alias-bg-layer-1)',
+            color: 'var(--dsw-alias-label-primary)',
+            fontFamily: mono, fontSize: 12, lineHeight: 1.62,
+            resize: 'vertical', outline: 'none',
+          }
+        },
+        lockHint: {
+          fontSize: 12, color: 'var(--dsw-alias-label-tertiary)',
+          padding: '7px 10px', borderRadius: 7, background: 'var(--dsw-alias-bg-layer-2)',
+          marginBottom: 8, lineHeight: 1.55,
+        },
+        modalWrap: {
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,.38)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 60, padding: 24,
+        },
+        modal: {
+          width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 10,
+          padding: 18, borderRadius: 12, border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-elevated)', boxShadow: '0 18px 48px rgba(0,0,0,.32)',
+        },
+        modalTitle: { fontSize: 14, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        diffBox: {
+          marginTop: 12, border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 9,
+          padding: '12px 14px', background: 'var(--dsw-alias-bg-layer-1)',
+          maxHeight: 340, overflowY: 'auto',
+        },
+        diffHead: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 },
+        diffTitle: { fontSize: 13, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
+        diffPart: { marginBottom: 12 },
+        diffPartName: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', marginBottom: 5 },
+        diffAdd: {
+          fontFamily: mono, fontSize: 11.5, lineHeight: 1.65,
+          color: 'var(--dsw-alias-state-success-primary)',
+          background: 'var(--dsw-alias-state-success-tertiary)',
+          padding: '1px 6px', borderRadius: 4, wordBreak: 'break-all',
+        },
+        diffDel: {
+          fontFamily: mono, fontSize: 11.5, lineHeight: 1.65,
+          color: 'var(--dsw-alias-state-error-primary)',
+          background: 'var(--dsw-alias-state-error-tertiary)',
+          padding: '1px 6px', borderRadius: 4, wordBreak: 'break-all',
+        },
+        dim: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
+
         center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
         snapRow: {
           display: 'flex',
@@ -903,61 +990,7 @@ window.__ModuleLoader__.load({
           flexShrink: 0,
         },
 
-        // ── 预设条 ────────────────────────────────────────────────────────
-        presetBar: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: 9,
-          marginBottom: 12,
-          paddingBottom: 12,
-          borderBottom: '1px solid var(--dsw-alias-border-l2)',
-          flexWrap: 'wrap',
-        },
-        presetBarLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
-        select: {
-          padding: '6px 26px 6px 10px',
-          borderRadius: 8,
-          border: '1px solid var(--dsw-alias-border-l2)',
-          background: 'var(--dsw-alias-bg-layer-1)',
-          color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13,
-          fontFamily: 'inherit',
-          cursor: 'pointer',
-          outline: 'none',
-          appearance: 'none',
-          backgroundImage:
-            'linear-gradient(45deg,transparent 50%,var(--dsw-alias-label-tertiary) 50%),linear-gradient(135deg,var(--dsw-alias-label-tertiary) 50%,transparent 50%)',
-          backgroundPosition: 'calc(100% - 14px) 50%,calc(100% - 9px) 50%',
-          backgroundSize: '5px 5px,5px 5px',
-          backgroundRepeat: 'no-repeat',
-          transition: 'border-color .16s ease',
-        },
-
-        // ── 弹层 ──────────────────────────────────────────────────────────
-        modalWrap: {
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,.38)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 60,
-          padding: 24,
-        },
-        modal: {
-          width: '100%',
-          maxWidth: 420,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-          padding: 18,
-          borderRadius: 12,
-          border: '1px solid var(--dsw-alias-border-l2)',
-          background: 'var(--dsw-alias-bg-elevated)',
-          boxShadow: '0 18px 48px rgba(0,0,0,.32)',
-        },
-        modalTitle: { fontSize: 14, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
-        modalHint: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.55 },
+        // ── 预设页 ────────────────────────────────────────────────────────
         presetRow: function (on) {
           return {
             display: 'flex',
@@ -984,42 +1017,6 @@ window.__ModuleLoader__.load({
           fontFamily: 'inherit',
           outline: 'none',
           transition: 'border-color .16s ease',
-        },
-
-        // ── 开关 ──────────────────────────────────────────────────────────
-        switchTrack: function (on, disabled) {
-          return {
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 9,
-            padding: '4px 10px 4px 4px',
-            borderRadius: 999,
-            border: '1px solid ' + (on ? 'transparent' : 'var(--dsw-alias-border-l2)'),
-            background: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-bg-layer-2)',
-            cursor: disabled ? 'default' : 'pointer',
-            opacity: disabled ? 0.55 : 1,
-            fontFamily: 'inherit',
-            transition: 'background .18s ease, border-color .18s ease, opacity .18s ease',
-          }
-        },
-        switchKnob: function (on) {
-          return {
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            background: on ? 'var(--sashimi-on-blue)' : 'var(--dsw-alias-label-tertiary)',
-            transition: 'background .18s ease',
-            flexShrink: 0,
-          }
-        },
-        switchLabel: function (on) {
-          return {
-            fontSize: 12.5,
-            fontWeight: 600,
-            color: on ? 'var(--sashimi-on-blue)' : 'var(--dsw-alias-label-secondary)',
-            transition: 'color .18s ease',
-            whiteSpace: 'nowrap',
-          }
         },
 
         // ── 参数页 ────────────────────────────────────────────────────────
@@ -1189,29 +1186,6 @@ window.__ModuleLoader__.load({
       return h('span', { style: p.S.badge(p.tone) }, h('span', { style: p.S.dot(p.tone) }), p.children)
     }
 
-    /**
-     * 开关。用一个滑块替代两张可选卡片，状态一眼可见。
-     * 没做动画的位移动画迁移：DSH 面板会频繁重挂，过渡里夹着 layout 抖动更难看清。
-     */
-    function Switch(p) {
-      var S = p.S
-      var on = Boolean(p.on)
-      return h(
-        'button',
-        {
-          type: 'button',
-          role: 'switch',
-          'aria-checked': on,
-          disabled: p.disabled,
-          title: p.title || '',
-          style: S.switchTrack(on, p.disabled),
-          onClick: p.onChange,
-        },
-        h('span', { style: S.switchKnob(on) }),
-        p.label ? h('span', { style: S.switchLabel(on) }, p.label) : null,
-      )
-    }
-
     function Btn(p) {
       return h(
         'button',
@@ -1227,6 +1201,28 @@ window.__ModuleLoader__.load({
 
     function Notice(p) {
       return h('div', { style: p.S.notice(p.tone) }, h('div', null, p.children))
+    }
+
+    function Switch(p) {
+      var S = p.S
+      return h(
+        'span',
+        { style: S.swWrap },
+        h(
+          'button',
+          {
+            type: 'button',
+            style: S.sw(p.on),
+            role: 'switch',
+            'aria-checked': p.on ? 'true' : 'false',
+            disabled: p.disabled,
+            title: p.title || '',
+            onClick: function () { p.onChange(!p.on) },
+          },
+          h('span', { style: S.knob(p.on) }),
+        ),
+        p.label ? h('span', { style: S.swLabel(p.on) }, p.label) : null,
+      )
     }
 
     function Overview(p) {
@@ -1275,7 +1271,6 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         null,
-        // 一个开关，没有卡片可选。开 = sashimi 注入生效，关 = 回到你自己的配置。
         h(
           'div',
           { style: S.card },
@@ -1288,9 +1283,7 @@ window.__ModuleLoader__.load({
               on: tier === 'sashimi',
               disabled: p.switching,
               label: tier === 'sashimi' ? L.tierSashimi : L.tierOfficial,
-              onChange: function () {
-                p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi')
-              },
+              onChange: function () { p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi') },
             }),
           ),
           h(
@@ -1345,14 +1338,24 @@ window.__ModuleLoader__.load({
       var msgState = useState(null)
       var msg = msgState[0]
       var setMsg = msgState[1]
+      var roState = useState(false)
+      var readOnly = roState[0]
+      var setReadOnly = roState[1]
+      var lpState = useState('')
+      var loadedPreset = lpState[0]
+      var setLoadedPreset = lpState[1]
 
-      var load = useCallback(function (rel) {
+      var load = useCallback(function (rel, presetId) {
         setBusy(true)
         setMsg(null)
-        call('file?rel=' + encodeURIComponent(rel), undefined, L)
+        var q = 'file?rel=' + encodeURIComponent(rel)
+        if (presetId) q += '&preset=' + encodeURIComponent(presetId)
+        call(q, undefined, L)
           .then(function (j) {
             setText(j.text)
             setOrig(j.text)
+            setReadOnly(Boolean(j.readOnly))
+            setLoadedPreset(j.preset || '')
           })
           .catch(function (e) {
             setMsg({ tone: 'error', text: String(e.message || e) })
@@ -1364,9 +1367,9 @@ window.__ModuleLoader__.load({
 
       useEffect(
         function () {
-          load(sel)
+          load(sel, p.preset)
         },
-        [sel, load],
+        [sel, load, p.preset],
       )
 
       var dirty = text !== orig
@@ -1374,7 +1377,7 @@ window.__ModuleLoader__.load({
       function save() {
         setBusy(true)
         setMsg(null)
-        postJSON('write', { rel: sel, text: text }, L)
+        postJSON('write', { rel: sel, text: text, preset: loadedPreset }, L)
           .then(function (j) {
             setOrig(text)
             setMsg({ tone: 'success', text: L.saved(j.bytes, Boolean(j.backup)) })
@@ -1418,187 +1421,28 @@ window.__ModuleLoader__.load({
         'div',
         null,
         h(PresetBar, {
-          S: S,
-          L: L,
-          lang: p.lang,
-          preset: p.preset,
-          st: st,
-          busy: busy,
-          setBusy: setBusy,
-          setMsg: setMsg,
-          onSwitched: p.onPresetChanged,
-          onReload: function () { load(sel) },
+          S: S, L: L, lang: p.lang, preset: p.preset, busy: busy,
+          setBusy: setBusy, setMsg: setMsg, onSwitched: p.onPresetChanged,
         }),
         h('div', { style: S.tabs }, tabs),
+        readOnly ? h('div', { style: S.lockHint }, L.presetReadOnly) : null,
         h('textarea', {
-          style: S.editor,
+          style: readOnly ? Object.assign({}, S.editor, { opacity: 0.72 }) : S.editor,
           value: text,
           spellCheck: false,
-          onChange: function (e) { setText(e.target.value) },
+          readOnly: readOnly,
+          onChange: function (e) { if (!readOnly) setText(e.target.value) },
         }),
         h(
           'div',
           { style: Object.assign({}, S.row, { marginTop: 14 }) },
-          h(Btn, { S: S, variant: 'primary', onClick: save, disabled: busy || !dirty }, dirty ? L.save : L.noChange),
+          h(Btn, { S: S, variant: 'primary', onClick: save, disabled: busy || !dirty || readOnly }, dirty ? L.save : L.noChange),
           h(Btn, { S: S, onClick: function () { setText(orig) }, disabled: !dirty }, L.discard),
           h('span', { style: S.grow }),
           dirty ? h(Badge, { S: S, tone: 'warn' }, L.dirty) : null,
           h('span', { style: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)' } }, L.bytesHint(text.length, bytes)),
         ),
         msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
-      )
-    }
-
-    // ── 预设条 ────────────────────────────────────────────────────────────
-    //
-    // 契约页顶部的一行：下拉选预设 + 新建。合并了原先独立的「预设」页签——
-    // 选预设和改正文本来就是同一件事，分成两页要多跳一次。
-    function PresetBar(p) {
-      var S = p.S
-      var L = p.L
-      var listState = useState([])
-      var list = listState[0]
-      var setList = listState[1]
-      var curState = useState(p.preset || 'sashimi')
-      var cur = curState[0]
-      var setCur = curState[1]
-      var openState = useState(false)
-      var open = openState[0]
-      var setOpen = openState[1]
-      var formState = useState(null)
-      var form = formState[0]
-      var setForm = formState[1]
-
-      var reload = useCallback(function () {
-        call('presets', undefined, L)
-          .then(function (j) {
-            setList(j.presets || [])
-            setCur(j.current || 'sashimi')
-          })
-          .catch(function () { /* 预设读不到时保持界面可用 */ })
-      }, [p.lang])
-
-      useEffect(function () { reload() }, [reload])
-
-      function select(id) {
-        if (id === cur) return
-        p.setBusy(true)
-        postJSON('preset', { action: 'select', id: id }, L)
-          .then(function (j) {
-            setCur(j.current)
-            p.setMsg({ tone: 'info', text: L.presetNeedsApply })
-            if (p.onSwitched) p.onSwitched()
-          })
-          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
-          .then(function () { p.setBusy(false) })
-      }
-
-      function create() {
-        if (!form) return
-        var id = String(form.id || '').trim().toLowerCase()
-        if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) {
-          p.setMsg({ tone: 'error', text: L.presetIdHint })
-          return
-        }
-        p.setBusy(true)
-        postJSON('preset', {
-          action: 'save',
-          id: id,
-          name: String(form.name || '').trim(),
-          description: String(form.desc || '').trim(),
-          files: { persona: form.persona || '', contract: form.contract || '', anchor: form.anchor || '' },
-        }, L)
-          .then(function (j) {
-            p.setMsg({ tone: 'success', text: L.presetCreated(j.preset.name) })
-            setForm(null)
-            reload()
-          })
-          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
-          .then(function () { p.setBusy(false) })
-      }
-
-      // 从当前预设复制一份草稿：比让用户从空白开始写省事得多
-      function startFromCurrent() {
-        call('preset?id=' + encodeURIComponent(cur), undefined, L)
-          .then(function (j) {
-            var f = j.preset.files || {}
-            setForm({
-              id: cur === 'official' ? 'my-contract' : cur + '-copy',
-              name: '',
-              desc: '',
-              persona: f.persona || '',
-              contract: f.contract || '',
-              anchor: f.anchor || '',
-            })
-          })
-          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
-      }
-
-      var curName = (list.find(function (x) { return x.id === cur }) || {}).name || cur
-
-      return h(
-        'div',
-        { style: S.presetBar },
-        h('span', { style: S.presetBarLabel }, L.presetCurrent),
-        h(
-          'select',
-          {
-            style: S.select,
-            value: cur,
-            disabled: p.busy,
-            onChange: function (e) { select(e.target.value) },
-          },
-          list.map(function (pr) {
-            return h('option', { key: pr.id, value: pr.id }, pr.name + (pr.builtin ? '' : ' · 自定义'))
-          }),
-        ),
-        h('span', { style: S.grow }),
-        h(Btn, { S: S, onClick: startFromCurrent, disabled: p.busy, title: L.presetNew }, L.presetNew),
-        form
-          ? h(
-              'div',
-              { style: S.modalWrap },
-              h(
-                'div',
-                { style: S.modal },
-                h('div', { style: S.modalTitle }, L.presetSaveAs + ' · ' + curName),
-                h('input', {
-                  style: S.input,
-                  placeholder: L.presetIdHint,
-                  value: form.id || '',
-                  onChange: function (e) {
-                    var v = e.target.value
-                    setForm(function (prev) { return Object.assign({}, prev, { id: v }) })
-                  },
-                }),
-                h('input', {
-                  style: S.input,
-                  placeholder: L.presetNameHint,
-                  value: form.name || '',
-                  onChange: function (e) {
-                    var v = e.target.value
-                    setForm(function (prev) { return Object.assign({}, prev, { name: v }) })
-                  },
-                }),
-                h('input', {
-                  style: S.input,
-                  placeholder: L.presetDescHint,
-                  value: form.desc || '',
-                  onChange: function (e) {
-                    var v = e.target.value
-                    setForm(function (prev) { return Object.assign({}, prev, { desc: v }) })
-                  },
-                }),
-                h('div', { style: S.modalHint }, L.presetCopyHint),
-                h(
-                  'div',
-                  { style: Object.assign({}, S.row, { justifyContent: 'flex-end', marginTop: 4 }) },
-                  h(Btn, { S: S, onClick: function () { setForm(null) }, disabled: p.busy }, L.cancel),
-                  h(Btn, { S: S, variant: 'primary', onClick: create, disabled: p.busy }, L.presetSaveAs),
-                ),
-              ),
-            )
-          : null,
       )
     }
 
@@ -1960,6 +1804,393 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // ── 契约预设 ──────────────────────────────────────────────────────────
+    //
+    // 预设 = 一组三件套正文的命名集合。切换预设只改「读哪份文本」，
+    // 不动配置里其它任何东西；要落进配置仍需回参数页应用。
+    function PresetTab(p) {
+      var S = p.S
+      var L = p.L
+      var st = p.st
+
+      var listState = useState([])
+      var list = listState[0]
+      var setList = listState[1]
+      var curState = useState(p.preset || 'sashimi')
+      var cur = curState[0]
+      var setCur = curState[1]
+      var busyState = useState(false)
+      var busy = busyState[0]
+      var setBusy = busyState[1]
+      var msgState = useState(null)
+      var msg = msgState[0]
+      var setMsg = msgState[1]
+      // 新建表单：展开后才显示三个输入
+      var formState = useState(null)
+      var form = formState[0]
+      var setForm = formState[1]
+
+      var reload = useCallback(function () {
+        call('presets', undefined, L)
+          .then(function (j) {
+            setList(j.presets || [])
+            setCur(j.current || 'sashimi')
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }, [p.lang])
+
+      useEffect(function () {
+        reload()
+      }, [reload])
+
+      function select(id) {
+        if (id === cur) return
+        setBusy(true)
+        postJSON('preset', { action: 'select', id: id }, L)
+          .then(function (j) {
+            setCur(j.current)
+            setMsg({ tone: 'info', text: L.presetNeedsApply })
+            if (p.onChanged) p.onChanged()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      function remove(id) {
+        setBusy(true)
+        postJSON('preset', { action: 'delete', id: id }, L)
+          .then(function () {
+            setMsg({ tone: 'success', text: L.presetDeleted(id) })
+            reload()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      function create() {
+        if (!form) return
+        var id = String(form.id || '').trim().toLowerCase()
+        if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) {
+          setMsg({ tone: 'error', text: L.presetIdHint })
+          return
+        }
+        setBusy(true)
+        postJSON(
+          'preset',
+          {
+            action: 'save',
+            id: id,
+            name: String(form.name || '').trim(),
+            description: String(form.desc || '').trim(),
+            files: {
+              persona: String(form.persona || ''),
+              contract: String(form.contract || ''),
+              anchor: String(form.anchor || ''),
+            },
+          },
+          L,
+        )
+          .then(function (j) {
+            setMsg({ tone: 'success', text: L.presetCreated(j.preset.name) })
+            setForm(null)
+            reload()
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+          .then(function () { setBusy(false) })
+      }
+
+      // 从当前选中的预设置顶一份草稿，省去从空白开始写
+      function startFromCurrent() {
+        call('preset?id=' + encodeURIComponent(cur), undefined, L)
+          .then(function (j) {
+            var f = j.preset.files || {}
+            setForm({
+              id: cur === 'official' ? 'my-contract' : cur + '-copy',
+              name: '',
+              desc: '',
+              persona: f.persona || '',
+              contract: f.contract || '',
+              anchor: f.anchor || '',
+            })
+          })
+          .catch(function (e) {
+            setMsg({ tone: 'error', text: String(e.message || e) })
+          })
+      }
+
+      function field(label, key, rows, hint) {
+        return h(
+          'div',
+          { key: key, style: { display: 'flex', flexDirection: 'column', gap: 5 } },
+          h('div', { style: S.fieldLabel }, label, hint ? h('span', { style: { opacity: .7, fontWeight: 400 } }, '  ' + hint) : null),
+          h('textarea', {
+            style: S.codeBox(rows || 6),
+            value: form[key] || '',
+            onChange: function (e) {
+              var v = e.target.value
+              setForm(function (prev) { return Object.assign({}, prev, { [key]: v }) })
+            },
+          }),
+        )
+      }
+
+      var rows = list.map(function (pr) {
+        var on = pr.id === cur
+        return h(
+          'div',
+          { key: pr.id, style: S.presetRow(on) },
+          h(
+            'div',
+            { style: { flex: 1, minWidth: 0 } },
+            h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('span', { style: S.presetName }, pr.name),
+              h(Badge, { S: S, tone: pr.builtin ? 'info' : 'success' }, pr.builtin ? L.presetBuiltin : L.presetCustom),
+              on ? h(Badge, { S: S, tone: 'business' }, L.presetSelected) : null,
+            ),
+            pr.description
+              ? h('div', { style: S.presetDesc }, pr.description)
+              : null,
+            h('div', { style: S.presetMeta }, pr.id + ' · ' + Math.round(pr.bytes / 1024) + ' KB'),
+          ),
+          h('span', { style: { display: 'flex', gap: 6, flexShrink: 0 } },
+            on
+              ? null
+              : h(Btn, { S: S, variant: 'primary', onClick: function () { select(pr.id) }, disabled: busy }, L.presetSelect),
+            pr.builtin
+              ? null
+              : h(Btn, { S: S, onClick: function () { remove(pr.id) }, disabled: busy || on, title: on ? L.presetDeleteBlocked : '' }, L.presetDelete),
+          ),
+        )
+      })
+
+      return h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+        h(
+          'div',
+          { style: S.card },
+          h(
+            'div',
+            { style: S.cardHead },
+            h('div', { style: S.cardTitle }, L.presetCurrent + '：' + ((list.find(function (x) { return x.id === cur }) || {}).name || cur)),
+            h(Btn, { S: S, onClick: startFromCurrent, disabled: busy }, L.presetNew),
+          ),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 8 }) },
+            rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty),
+            h('div', { style: Object.assign({}, S.dim, { marginTop: 4 }) }, L.presetBuiltinHint),
+          ),
+        ),
+        form
+          ? h(
+              'div',
+              { style: S.card },
+              h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.presetSaveAs)),
+              h(
+                'div',
+                { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 12 }) },
+                h('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' } },
+                  h('input', {
+                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
+                    placeholder: L.presetIdHint,
+                    value: form.id || '',
+                    onChange: function (e) {
+                      var v = e.target.value
+                      setForm(function (prev) { return Object.assign({}, prev, { id: v }) })
+                    },
+                  }),
+                  h('input', {
+                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
+                    placeholder: L.presetNameHint,
+                    value: form.name || '',
+                    onChange: function (e) {
+                      var v = e.target.value
+                      setForm(function (prev) { return Object.assign({}, prev, { name: v }) })
+                    },
+                  }),
+                ),
+                h('input', {
+                  style: S.input,
+                  placeholder: L.presetDescHint,
+                  value: form.desc || '',
+                  onChange: function (e) {
+                    var v = e.target.value
+                    setForm(function (prev) { return Object.assign({}, prev, { desc: v }) })
+                  },
+                }),
+                field('persona.md  头部身份', 'persona', 5),
+                field('contract.md  主体契约', 'contract', 10),
+                field('anchor.md  尾部锚点', 'anchor', 5),
+                h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } },
+                  h(Btn, { S: S, onClick: function () { setForm(null) }, disabled: busy }, '取消'),
+                  h(Btn, { S: S, variant: 'primary', onClick: create, disabled: busy }, L.presetSaveAs),
+                ),
+              ),
+            )
+          : null,
+        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
+      )
+    }
+
+    // ── 预设条 ────────────────────────────────────────────────────────────
+    //
+    // 契约页顶部：选预设 + 该预设的常用操作。
+    // 内置预设只读（正文在包内，改了重启被覆盖），要编辑先「复制」。
+    function PresetBar(p) {
+      var S = p.S
+      var L = p.L
+      var listState = useState([])
+      var list = listState[0]
+      var setList = listState[1]
+      var curState = useState(p.preset || 'sashimi')
+      var cur = curState[0]
+      var setCur = curState[1]
+      var dlgState = useState(null)
+      var dlg = dlgState[0]
+      var setDlg = dlgState[1]
+      var diffState = useState(null)
+      var diff = diffState[0]
+      var setDiff = diffState[1]
+
+      var reload = useCallback(function () {
+        call('presets', undefined, L)
+          .then(function (j) {
+            setList(j.presets || [])
+            setCur(j.current || 'sashimi')
+          })
+          .catch(function () {})
+      }, [p.lang])
+
+      useEffect(function () { reload() }, [reload])
+
+      var meta = list.find(function (x) { return x.id === cur }) || { id: cur, name: cur, builtin: true }
+
+      function act(payload, okFn) {
+        p.setBusy(true)
+        postJSON('preset', payload, L)
+          .then(function (j) {
+            if (okFn) p.setMsg({ tone: 'success', text: okFn(j) })
+            setDlg(null)
+            reload()
+            if (p.onSwitched) p.onSwitched()
+          })
+          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
+          .then(function () { p.setBusy(false) })
+      }
+
+      function select(id) {
+        if (id === cur) return
+        p.setBusy(true)
+        postJSON('preset', { action: 'select', id: id }, L)
+          .then(function (j) {
+            setCur(j.current)
+            p.setMsg({ tone: 'info', text: L.presetNeedsApply })
+            if (p.onSwitched) p.onSwitched()
+          })
+          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
+          .then(function () { p.setBusy(false) })
+      }
+
+      function askDiff() {
+        var other = cur === 'sashimi' ? 'official' : 'sashimi'
+        p.setBusy(true)
+        call('preset-diff?a=' + encodeURIComponent(other) + '&b=' + encodeURIComponent(cur), undefined, L)
+          .then(function (j) { setDiff(j) })
+          .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
+          .then(function () { p.setBusy(false) })
+      }
+
+      function submit() {
+        if (!dlg) return
+        if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(String(dlg.id || '').trim().toLowerCase())) {
+          p.setMsg({ tone: 'error', text: L.presetIdHint })
+          return
+        }
+        if (dlg.kind === 'copy') {
+          act({ action: 'duplicate', id: cur, newId: dlg.id, name: dlg.name, description: dlg.desc },
+            function (j) { return L.presetCopied(j.preset.name) })
+          return
+        }
+        act({ action: 'update-meta', id: cur, name: dlg.name, description: dlg.desc },
+          function () { return L.presetRenamed })
+      }
+
+      return h(
+        'div',
+        { style: S.presetBarWrap },
+        h(
+          'div',
+          { style: S.presetBar },
+          h('span', { style: S.presetBarLabel }, L.presetCurrent),
+          h('select', {
+            style: S.select,
+            value: cur,
+            disabled: p.busy,
+            onChange: function (e) { select(e.target.value) },
+          }, list.map(function (pr) {
+            return h('option', { key: pr.id, value: pr.id }, pr.name + (pr.builtin ? '' : ' · ' + L.presetCustom))
+          })),
+          h(Badge, { S: S, tone: meta.builtin ? 'info' : 'success' }, meta.builtin ? L.presetBuiltin : L.presetCustom),
+          h('span', { style: S.grow }),
+          h(Btn, { S: S, onClick: askDiff, disabled: p.busy, title: L.presetCompare }, L.presetCompare),
+          h(Btn, { S: S, disabled: p.busy, onClick: function () {
+            setDlg({ kind: 'copy', id: meta.builtin ? 'my-contract' : cur + '-copy',
+              name: meta.builtin ? '' : meta.name + ' 副本', desc: meta.builtin ? '' : (meta.description || '') })
+          } }, L.presetCopy),
+          meta.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
+            setDlg({ kind: 'rename', id: cur, name: meta.name, desc: meta.description || '' })
+          } }, L.presetRename),
+          meta.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
+            act({ action: 'delete', id: cur }, function (j) { return L.presetDeleted(j.deleted) })
+          } }, L.presetDelete),
+        ),
+        meta.description ? h('div', { style: S.presetDesc }, meta.description) : null,
+        dlg
+          ? h('div', { style: S.modalWrap, onClick: function (e) { if (e.target === e.currentTarget) setDlg(null) } },
+              h('div', { style: S.modal },
+                h('div', { style: S.modalTitle }, dlg.kind === 'copy' ? L.presetCopyTitle : L.presetRenameTitle),
+                h('input', { style: S.input, placeholder: L.presetIdHint, value: dlg.id || '', disabled: dlg.kind === 'rename',
+                  onChange: function (e) { var v = e.target.value; setDlg(function (q) { return Object.assign({}, q, { id: v }) }) } }),
+                h('input', { style: S.input, placeholder: L.presetNameHint, value: dlg.name || '',
+                  onChange: function (e) { var v = e.target.value; setDlg(function (q) { return Object.assign({}, q, { name: v }) }) } }),
+                h('textarea', { style: S.codeBox(3), placeholder: L.presetDescHint, value: dlg.desc || '',
+                  onChange: function (e) { var v = e.target.value; setDlg(function (q) { return Object.assign({}, q, { desc: v }) }) } }),
+                h('div', { style: Object.assign({}, S.row, { justifyContent: 'flex-end', marginTop: 2 }) },
+                  h(Btn, { S: S, onClick: function () { setDlg(null) }, disabled: p.busy }, L.cancel),
+                  h(Btn, { S: S, variant: 'primary', onClick: submit, disabled: p.busy }, L.confirm)),
+              ),
+            )
+          : null,
+        diff
+          ? h('div', { style: S.diffBox },
+              h('div', { style: S.diffHead },
+                h('span', { style: S.diffTitle }, (diff.a.name || diff.a.id) + '  →  ' + (diff.b.name || diff.b.id)),
+                h('span', { style: S.grow }),
+                h(Btn, { S: S, onClick: function () { setDiff(null) } }, L.close)),
+              Object.keys(diff.parts).map(function (k) {
+                var part = diff.parts[k]
+                if (!part.added.length && !part.removed.length) return null
+                return h('div', { key: k, style: S.diffPart },
+                  h('div', { style: S.diffPartName }, k + '.md'),
+                  part.added.map(function (l, i) { return h('div', { key: 'a' + i, style: S.diffAdd }, '+ ' + l) }),
+                  part.removed.map(function (l, i) { return h('div', { key: 'r' + i, style: S.diffDel }, '- ' + l) }))
+              }),
+            )
+          : null,
+      )
+    }
+
     // ── 主面板 ────────────────────────────────────────────────────────────
     function Panel() {
       var S = useMemo(makeStyles, [])
@@ -2067,7 +2298,6 @@ window.__ModuleLoader__.load({
           })
       }
 
-
       var head = h(
         'div',
         { style: S.top },
@@ -2134,7 +2364,8 @@ window.__ModuleLoader__.load({
 
       var body = null
       if (tab === 0) body = h(Overview, { st: st, S: S, L: L, tier: tier, tierInfo: info, onSwitch: doSwitch, switching: acting })
-      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onSaved: refresh, onPresetChanged: refresh })
+      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, onSaved: refresh })
+      else if (tab === 2) body = h(PresetTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onChanged: refresh })
       else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
 
       return h(

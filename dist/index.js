@@ -756,13 +756,33 @@ function registerRoutes(scope, cfg, connection) {
         presets: listPresets(),
         tier: detectTier(fs.existsSync(patchFile()) ? fs.readFileSync(patchFile(), 'utf8') : ''),
     }));
+    /**
+     * 读一份正文。
+     *
+     * `file` 与 `write` 都按「当前选中的预设」取正文，而不是固定读 contract/：
+     * 否则切了预设、编辑器里显示的还是包内那份，改的也不是正在用的那份。
+     * `?preset=` 可以显式指定，供预览/对比用。
+     */
     reg('file', (req, res) => {
-        const rel = new URL(String(req.url), 'http://localhost').searchParams.get('rel') || '';
+        const url = new URL(String(req.url), 'http://localhost');
+        const rel = url.searchParams.get('rel') || '';
+        const wantId = url.searchParams.get('preset') || currentPresetId();
         const hit = CONTRACT_FILES.find((f) => f.rel === rel);
         if (!hit)
             return json(res, 400, { error: 'unknown file' });
-        const body = readContractFile(hit.rel);
-        json(res, 200, { ok: true, rel: hit.rel, label: hit.label, bytes: Buffer.byteLength(body, 'utf8'), text: body });
+        const preset = loadPreset(wantId);
+        const body = String(preset.files[hit.key] || '');
+        json(res, 200, {
+            ok: true,
+            rel: hit.rel,
+            label: hit.label,
+            preset: preset.id,
+            presetName: preset.name,
+            builtin: preset.builtin,
+            readOnly: preset.id === 'official',
+            bytes: Buffer.byteLength(body, 'utf8'),
+            text: body,
+        });
     });
     reg('write', async (req, res) => {
         if (req.method !== 'POST')
@@ -773,20 +793,31 @@ function registerRoutes(scope, cfg, connection) {
             return json(res, 400, { error: 'unknown file' });
         if (typeof payload.text !== 'string')
             return json(res, 400, { error: 'text required' });
-        const abs = path.join(PKG, hit.rel);
-        let backup = null;
+        const wantId = payload.preset || currentPresetId();
+        const preset = loadPreset(wantId);
+        // 内置预设的正文在包内，改它等于改插件安装目录，重启会被覆盖。
+        // 所以内置预设一律走「另存为自定义」，不就地写。
+        if (preset.builtin) {
+            return json(res, 400, {
+                error: 'built-in preset is read-only; save it as a custom preset first',
+                needsCopy: true,
+            });
+        }
+        // 自定义预设：整份 JSON 原子替换，只改被编辑的那一件
+        const nextFiles = { ...preset.files, [hit.key]: payload.text };
         try {
-            const prev = fs.readFileSync(abs, 'utf8');
-            if (prev !== payload.text) {
-                backup = `${abs}.bak-${Date.now()}`;
-                fs.writeFileSync(backup, prev, 'utf8');
-            }
+            saveCustomPreset(preset.id, preset.name, preset.description, nextFiles);
         }
-        catch {
-            /* 文件尚不存在 */
+        catch (e) {
+            return json(res, 400, { error: String(e instanceof Error ? e.message : e) });
         }
-        atomicWrite(abs, payload.text);
-        json(res, 200, { ok: true, rel: hit.rel, bytes: Buffer.byteLength(payload.text, 'utf8'), backup });
+        json(res, 200, {
+            ok: true,
+            rel: hit.rel,
+            preset: preset.id,
+            bytes: Buffer.byteLength(payload.text, 'utf8'),
+            backup: null,
+        });
     });
     /**
      * 把面板参数合并进 config、校验、生成受管块、算出写盘后的完整文本。
@@ -975,6 +1006,50 @@ function registerRoutes(scope, cfg, connection) {
         atomicWrite(file, body);
         json(res, 200, { ok: true, changed: true, backup, bytes: Buffer.byteLength(body, 'utf8'), restartRequired: true });
     });
+    // 两份预设的正文对比：返回逐行差异，供「对比」视图用。
+    reg('preset-diff', (req, res) => {
+        const url = new URL(String(req.url), 'http://localhost');
+        const a = url.searchParams.get('a') || '';
+        const b = url.searchParams.get('b') || '';
+        if (!a || !b)
+            return json(res, 400, { error: 'a 与 b 都要给' });
+        const pa = loadPreset(a);
+        const pb = loadPreset(b);
+        const parts = {};
+        for (const f of CONTRACT_FILES) {
+            const ta = String(pa.files[f.key] || '');
+            const tb = String(pb.files[f.key] || '');
+            const la = ta.split('\n');
+            const lb = tb.split('\n');
+            const setA = new Map();
+            for (const l of la)
+                if (l.trim())
+                    setA.set(l, (setA.get(l) || 0) + 1);
+            const setB = new Map();
+            for (const l of lb)
+                if (l.trim())
+                    setB.set(l, (setB.get(l) || 0) + 1);
+            const added = [];
+            for (const [l, n] of setB) {
+                const have = setA.get(l) || 0;
+                for (let i = have; i < n; i++)
+                    added.push(l);
+            }
+            const removed = [];
+            for (const [l, n] of setA) {
+                const have = setB.get(l) || 0;
+                for (let i = have; i < n; i++)
+                    removed.push(l);
+            }
+            parts[f.key] = { added, removed };
+        }
+        json(res, 200, {
+            ok: true,
+            a: { id: pa.id, name: pa.name },
+            b: { id: pb.id, name: pb.name },
+            parts,
+        });
+    });
     // ── 预设 ────────────────────────────────────────────────────────────────
     // 预设只换正文，不改配置。切换预设后需要重新 apply 才会写进受管块。
     reg('presets', (req, res) => {
@@ -1012,6 +1087,26 @@ function registerRoutes(scope, cfg, connection) {
             }
             if (action === 'save') {
                 const meta = saveCustomPreset(target, String(body.name || ''), String(body.description || ''), (body.files || {}));
+                return json(res, 200, { ok: true, preset: meta });
+            }
+            // 从任意预设复制一份：内置也能复制，复制出来的是自定义、可编辑
+            if (action === 'duplicate') {
+                const src = loadPreset(target);
+                const newId = String(body.newId || '').trim().toLowerCase();
+                if (!safeId(newId))
+                    return json(res, 400, { error: `预设 id 不合法：${newId}` });
+                if (listPresets().some((p) => p.id === newId)) {
+                    return json(res, 400, { error: `id 已存在：${newId}` });
+                }
+                const meta = saveCustomPreset(newId, String(body.name || '').trim() || src.name + ' 副本', String(body.description || '').trim() || src.description, src.files);
+                return json(res, 200, { ok: true, preset: meta });
+            }
+            // 改自定义预设的名字/说明，不动正文
+            if (action === 'update-meta') {
+                const p = loadPreset(target);
+                if (p.builtin)
+                    return json(res, 400, { error: '内置预设不能改名' });
+                const meta = saveCustomPreset(target, String(body.name || '').trim() || p.name, body.description === undefined ? p.description : String(body.description).trim(), p.files);
                 return json(res, 200, { ok: true, preset: meta });
             }
             if (action === 'delete') {
