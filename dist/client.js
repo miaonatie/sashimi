@@ -26,6 +26,8 @@ window.__ModuleLoader__.load({
 
     var API = '/sashimi/api'
     var PANEL_ID = 'sashimi'
+    // 界面字体：跟随宿主，中文回落到雅黑。等宽另有一份，用于路径与代码。
+    var UI_FONT = 'var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif)'
     var LANG_KEY = 'sashimi:lang'
 
     // ── 文案 ──────────────────────────────────────────────────────────────
@@ -515,7 +517,6 @@ window.__ModuleLoader__.load({
     // ── 样式 ──────────────────────────────────────────────────────────────
     function makeStyles() {
       // 正文用 DSH 自己的字体变量，跟宿主界面保持一致；等宽用系统栈
-      var ui = 'var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif)'
       var mono = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace'
       // 语义色三件套：底色用 tertiary（随主题翻转），文字用 primary（暗色下提亮）
       var tone = function (name) {
@@ -578,7 +579,7 @@ window.__ModuleLoader__.load({
           background: 'var(--dsw-alias-bg-base)',
           fontSize: 15,
           lineHeight: 1.65,
-          fontFamily: ui,
+          fontFamily: UI_FONT,
           boxSizing: 'border-box',
         },
         // 内容区固定最小高度，切页签时页面不伸缩
@@ -609,7 +610,7 @@ window.__ModuleLoader__.load({
             border: 'none',
             cursor: 'pointer',
             fontSize: 13.5,
-            fontFamily: ui,
+            fontFamily: UI_FONT,
             fontWeight: on ? 640 : 420,
             background: on ? BLUE : 'transparent',
             color: on ? ON_BLUE : 'var(--dsw-alias-label-tertiary)',
@@ -645,7 +646,7 @@ window.__ModuleLoader__.load({
             color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
             fontSize: 14.5,
             fontWeight: on ? 650 : 430,
-            fontFamily: ui,
+            fontFamily: UI_FONT,
             transition: 'color .16s ease, background .16s ease',
             position: 'relative',
             marginBottom: -1,
@@ -655,7 +656,13 @@ window.__ModuleLoader__.load({
         // 文件切换（persona / contract / anchor）：按内容宽度，不铺满
         fileTab: function (on) {
           return {
-            padding: '6px 12px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 34,
+            padding: '0 16px',
+            lineHeight: 1.25,
+            textAlign: 'center',
             cursor: 'pointer',
             border: 'none',
             borderRadius: 7,
@@ -663,7 +670,7 @@ window.__ModuleLoader__.load({
             color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-tertiary)',
             fontSize: 13.5,
             fontWeight: on ? 620 : 430,
-            fontFamily: ui,
+            fontFamily: UI_FONT,
             transition: 'color .14s ease, background .14s ease',
             whiteSpace: 'nowrap',
           }
@@ -750,11 +757,15 @@ window.__ModuleLoader__.load({
           return {
             display: 'inline-flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: 5,
-            padding: '2px 9px',
-            borderRadius: 999,
+            height: 22,
+            padding: '0 9px',
+            borderRadius: 11,
             fontSize: 12.5,
             fontWeight: 580,
+            lineHeight: 1,
+            whiteSpace: 'nowrap',
             background: t.bg,
             color: t.fg,
             border: '1px solid ' + t.fg,
@@ -782,7 +793,7 @@ window.__ModuleLoader__.load({
             borderRadius: 8,
             cursor: 'pointer',
             fontSize: 14,
-            fontFamily: ui,
+            fontFamily: UI_FONT,
             fontWeight: 580,
             whiteSpace: 'nowrap',
             transition: 'filter .12s ease, background .12s ease, border-color .12s ease',
@@ -906,7 +917,7 @@ window.__ModuleLoader__.load({
           background: 'var(--dsw-alias-bg-base)',
           color: 'var(--dsw-alias-label-primary)',
           fontSize: 14,
-          fontFamily: ui,
+          fontFamily: UI_FONT,
           lineHeight: 1.65,
           resize: 'vertical',
           boxSizing: 'border-box',
@@ -995,7 +1006,7 @@ window.__ModuleLoader__.load({
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-layer-1)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 14, fontFamily: ui, cursor: 'pointer', outline: 'none', appearance: 'none',
+          fontSize: 14, fontFamily: UI_FONT, cursor: 'pointer', outline: 'none', appearance: 'none',
           backgroundImage: 'linear-gradient(45deg,transparent 50%,var(--dsw-alias-label-tertiary) 50%),linear-gradient(135deg,var(--dsw-alias-label-tertiary) 50%,transparent 50%)',
           backgroundPosition: 'calc(100% - 14px) 50%,calc(100% - 9px) 50%',
           backgroundSize: '5px 5px,5px 5px', backgroundRepeat: 'no-repeat',
@@ -1133,7 +1144,7 @@ window.__ModuleLoader__.load({
           padding: '11px 16px', margin: 0,
           cursor: 'pointer', userSelect: 'none',
           borderRadius: 8, border: 'none', background: 'transparent',
-          fontFamily: ui, color: 'inherit', width: '100%',
+          fontFamily: UI_FONT, color: 'inherit', width: '100%',
           textAlign: 'left', boxSizing: 'border-box',
           transition: 'background .14s ease',
         },
@@ -1151,9 +1162,12 @@ window.__ModuleLoader__.load({
         },
         presetHeadTitle: { fontSize: 15.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
         presetHeadCount: {
-          fontSize: 13.5, color: 'var(--dsw-alias-label-quaternary)',
-          padding: '1px 8px', borderRadius: 20,
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          height: 22, padding: '0 9px', borderRadius: 11,
+          fontSize: 13, lineHeight: 1,
+          color: 'var(--dsw-alias-label-tertiary)',
           background: 'var(--dsw-alias-bg-layer-3)',
+          whiteSpace: 'nowrap',
         },
         presetCurHint: {
           fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)',
@@ -1251,7 +1265,7 @@ window.__ModuleLoader__.load({
           background: 'var(--dsw-alias-bg-layer-1)',
           color: 'var(--dsw-alias-label-primary)',
           fontSize: 14,
-          fontFamily: ui,
+          fontFamily: UI_FONT,
           outline: 'none',
           transition: 'border-color .16s ease',
         },
@@ -1923,7 +1937,7 @@ window.__ModuleLoader__.load({
             })
           } else if (f.kind === 'text') {
             control = h('input', {
-              style: Object.assign({}, S.input, { width: 240, fontFamily: ui }, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+              style: Object.assign({}, S.input, { width: 240, fontFamily: UI_FONT }, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
               type: 'text',
               value: String(val == null ? '' : val),
               onChange: function (e) { set(f.k, e.target.value) },
