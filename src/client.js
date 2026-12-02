@@ -39,6 +39,15 @@ window.__ModuleLoader__.load({
         tabs: ['Overview', 'Contract', 'Presets', 'Settings'],
         sectionTiers: 'Mode',
         tierOfficial: 'Official',
+        on: 'On', off: 'Off',
+        presetActive: 'Active preset', presetManage: 'Manage',
+        sectionHow: 'How it works',
+        flowPreset: 'Preset', flowPresetD: 'Three text files: persona, contract, anchor.',
+        flowPatch: 'Patch', flowPatchD: 'A managed block in cordis.patch.yml.',
+        flowPrompt: 'Prompt', flowPromptD: 'Injected at both ends of the system prompt.',
+        flowNote: 'Turning the switch off removes the managed block; your own entries stay untouched.',
+        sectionFiles: 'Files',
+        openFolder: 'Open',
         presetCompare: 'Compare', presetCopy: 'Duplicate', presetRename: 'Rename', presetDelete: 'Delete',
         presetCopyTitle: 'Duplicate as custom preset', presetRenameTitle: 'Rename preset',
         presetCopied: function (n) { return 'Copied to ' + n }, presetRenamed: 'Renamed',
@@ -138,6 +147,15 @@ window.__ModuleLoader__.load({
         tabs: ['总览', '契约正文', '预设', '参数'],
         sectionTiers: '模式',
         tierOfficial: '官方',
+        on: '开', off: '关',
+        presetActive: '生效预设', presetManage: '管理',
+        sectionHow: '工作原理',
+        flowPreset: '预设', flowPresetD: '三个文本文件：persona、contract、anchor。',
+        flowPatch: '配置', flowPatchD: '写入 cordis.patch.yml 的受管区块。',
+        flowPrompt: '提示词', flowPromptD: '注入到 system prompt 的首尾两端。',
+        flowNote: '关掉开关就移除受管区块，你自己写的条目不受影响。',
+        sectionFiles: '文件位置',
+        openFolder: '打开',
         presetCompare: '对比', presetCopy: '复制', presetRename: '改名', presetDelete: '删除',
         presetCopyTitle: '复制为自定义预设', presetRenameTitle: '重命名预设',
         presetCopied: function (n) { return '已复制为 ' + n }, presetRenamed: '已改名',
@@ -969,6 +987,37 @@ window.__ModuleLoader__.load({
         },
         dim: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
 
+        // ── 总览页 ────────────────────────────────────────────────────────
+        statRow: { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', flexWrap: 'wrap' },
+        statKey: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88 },
+        statVal: { fontSize: 13.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
+        flow: { display: 'flex', alignItems: 'stretch', gap: 8, flexWrap: 'wrap' },
+        flowBox: {
+          flex: '1 1 150px', minWidth: 140, padding: '10px 12px', borderRadius: 9,
+          border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-1)',
+        },
+        flowT: { fontSize: 12.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
+        flowD: { fontSize: 11.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)' },
+        flowArrow: {
+          display: 'flex', alignItems: 'center', color: 'var(--dsw-alias-label-quaternary)',
+          fontSize: 15, padding: '0 2px',
+        },
+        fileRow: {
+          display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 76, flexShrink: 0 },
+        filePath: {
+          flex: 1, minWidth: 0, fontFamily: mono, fontSize: 11,
+          color: 'var(--dsw-alias-label-tertiary)',
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        },
+        fileOk: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-success-primary)', flexShrink: 0 },
+        fileMiss: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-label-quaternary)', flexShrink: 0 },
+        presetMetaRow: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
+        presetDescInline: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.5 },
+        presetSize: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
+
         center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
         snapRow: {
           display: 'flex',
@@ -1230,47 +1279,28 @@ window.__ModuleLoader__.load({
       var S = p.S
       var L = p.L
       var tier = p.tier
-      var info = p.tierInfo
+      var pathsState = useState(null)
+      var paths = pathsState[0]
+      var setPaths = pathsState[1]
 
-      var rows = []
-      rows.push(h('span', { key: 'a', style: S.k }, L.profile))
-      rows.push(h('span', { key: 'b', style: S.mono }, st.profile))
-      rows.push(h('span', { key: 'c', style: S.k }, L.configFile))
-      rows.push(
-        h(
-          'span',
-          { key: 'd', style: S.mono },
-          st.patchExists ? st.patchFile + '  ·  ' + Math.round(st.patchBytes / 1024) + ' KB  ·  ' + info.entries + ' entries' : L.missing,
-        ),
-      )
-      rows.push(h('span', { key: 'e', style: S.k }, L.injection))
-      rows.push(
-        h(
-          'span',
-          { key: 'f' },
-          h(Badge, { S: S, tone: st.applied ? 'success' : 'warn' }, st.applied ? L.active : L.inactive),
-        ),
-      )
+      useEffect(function () {
+        call('paths', undefined, L)
+          .then(function (j) { setPaths(j.items || []) })
+          .catch(function () {})
+      }, [p.lang])
 
-      var cRows = []
-      st.contract.forEach(function (c) {
-        cRows.push(h('span', { key: c.key + 'l', style: S.k }, c.label + '  ·  order ' + c.order))
-        cRows.push(
-          h(
-            'span',
-            { key: c.key + 'v', style: S.mono },
-            c.exists ? c.bytes + ' B  ·  ' + c.lines + ' lines' : h(Badge, { S: S, tone: 'error' }, L.missing),
-          ),
-        )
-      })
-      cRows.push(h('span', { key: 'tl', style: S.k }, L.effectiveTotal))
-      cRows.push(h('span', { key: 'tv', style: Object.assign({}, S.mono, { fontWeight: 620, color: 'var(--dsw-alias-label-primary)' }) }, st.effective.totalBytes + ' B'))
+      function reveal(key) {
+        postJSON('reveal', { key: key }, L).catch(function () {})
+      }
 
-      var pct = Math.min(100, (st.effective.totalBytes / 60000) * 100)
+      // 生效的预设名（Host 的 state 已带回）
+      var presetName = p.presetName || p.preset || 'sashimi'
 
       return h(
         'div',
-        null,
+        { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+
+        // ── 开关 + 当前预设 ──
         h(
           'div',
           { style: S.card },
@@ -1282,36 +1312,71 @@ window.__ModuleLoader__.load({
               S: S,
               on: tier === 'sashimi',
               disabled: p.switching,
-              label: tier === 'sashimi' ? L.tierSashimi : L.tierOfficial,
+              label: tier === 'sashimi' ? L.on : L.off,
               onChange: function () { p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi') },
             }),
           ),
           h(
             'div',
-            { style: Object.assign({}, S.cardBody, { paddingTop: 4 }) },
-            h('div', { style: S.dim }, tier === 'sashimi' ? L.tierSashimiHint : L.tierOfficialHint),
+            { style: Object.assign({}, S.cardBody, { paddingTop: 2 }) },
+            h(
+              'div',
+              { style: S.statRow },
+              h('span', { style: S.statKey }, L.presetActive),
+              h('span', { style: S.statVal }, presetName),
+              h('span', { style: S.grow }),
+              h(Btn, { S: S, onClick: function () { p.onGoto(1) } }, L.presetManage),
+            ),
+            tier === 'sashimi'
+              ? h('div', { style: S.dim }, L.tierSashimiHint)
+              : h('div', { style: S.dim }, L.tierOfficialHint),
           ),
         ),
+
+        // ── 架构原理 ──
         h(
           'div',
           { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionRuntime)),
-          h('div', { style: S.cardBody }, h('div', { style: S.kv }, rows)),
-        ),
-        h(
-          'div',
-          { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionContract)),
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionHow)),
           h(
             'div',
             { style: S.cardBody },
-            h('div', { style: S.kv }, cRows),
-            h('div', { style: S.bar }, h('div', { style: S.barFill(pct) })),
             h(
               'div',
-              { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 8 } },
-              L.headTail(st.effective.prefixBytes + ' B', st.effective.suffixBytes + ' B'),
+              { style: S.flow },
+              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPreset), h('div', { style: S.flowD }, L.flowPresetD)),
+              h('div', { style: S.flowArrow }, '→'),
+              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPatch), h('div', { style: S.flowD }, L.flowPatchD)),
+              h('div', { style: S.flowArrow }, '→'),
+              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPrompt), h('div', { style: S.flowD }, L.flowPromptD)),
             ),
+            h(
+              'div',
+              { style: Object.assign({}, S.dim, { marginTop: 12 }) },
+              L.flowNote,
+            ),
+          ),
+        ),
+
+        // ── 文件位置 ──
+        h(
+          'div',
+          { style: S.card },
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionFiles)),
+          h(
+            'div',
+            { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 2 }) },
+            (paths || []).map(function (it) {
+              return h(
+                'div',
+                { key: it.key, style: S.fileRow },
+                h('span', { style: S.fileLabel }, it.label),
+                h('span', { style: S.filePath, title: it.path }, it.path),
+                h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
+                h(Btn, { S: S, onClick: function () { reveal(it.key) } }, L.openFolder),
+              )
+            }),
+            paths ? null : h('div', { style: S.dim }, L.loading),
           ),
         ),
       )
@@ -2155,7 +2220,14 @@ window.__ModuleLoader__.load({
             act({ action: 'delete', id: cur }, function (j) { return L.presetDeleted(j.deleted) })
           } }, L.presetDelete),
         ),
-        meta.description ? h('div', { style: S.presetDesc }, meta.description) : null,
+        // 预设的元信息一行：说明 + 体量，替代原来散在 Overview 里的「契约体量」
+        h(
+          'div',
+          { style: S.presetMetaRow },
+          meta.description ? h('span', { style: S.presetDescInline }, meta.description) : null,
+          h('span', { style: S.grow }),
+          h('span', { style: S.presetSize }, (meta.bytes ? Math.round(meta.bytes / 1024) + ' KB' : '0 KB')),
+        ),
         dlg
           ? h('div', { style: S.modalWrap, onClick: function (e) { if (e.target === e.currentTarget) setDlg(null) } },
               h('div', { style: S.modal },
@@ -2213,6 +2285,9 @@ window.__ModuleLoader__.load({
       var tierState = useState('official')
       var presetState = useState('sashimi')
       var presetId = presetState[0]
+      var presetNameState = useState('sashimi')
+      var presetName = presetNameState[0]
+      var setPresetName = presetNameState[1]
       var setPresetId = presetState[1]
       var tier = tierState[0]
       var setTier = tierState[1]
@@ -2239,6 +2314,7 @@ window.__ModuleLoader__.load({
             setSt(j.state)
             if (j.tier) setTier(j.tier)
             if (j.preset) setPresetId(j.preset)
+            if (j.presetName) setPresetName(j.presetName)
             setErr(null)
           })
           .catch(function (e) {
@@ -2363,8 +2439,8 @@ window.__ModuleLoader__.load({
       info.entries = st.entries != null ? st.entries : '-'
 
       var body = null
-      if (tab === 0) body = h(Overview, { st: st, S: S, L: L, tier: tier, tierInfo: info, onSwitch: doSwitch, switching: acting })
-      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, onSaved: refresh })
+      if (tab === 0) body = h(Overview, { st: st, S: S, L: L, lang: lang, tier: tier, preset: presetId, presetName: presetName, onSwitch: doSwitch, switching: acting, onGoto: setTab })
+      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onSaved: refresh, onPresetChanged: refresh })
       else if (tab === 2) body = h(PresetTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onChanged: refresh })
       else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
 

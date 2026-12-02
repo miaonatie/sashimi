@@ -17,6 +17,9 @@ const REQUIRED = [
   '/sashimi/api/revert',
   '/sashimi/api/presets',
   '/sashimi/api/preset',
+  '/sashimi/api/paths',
+  '/sashimi/api/reveal',
+  '/sashimi/api/preset-diff',
 ]
 
 let effectFn = null

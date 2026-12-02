@@ -753,6 +753,7 @@ function registerRoutes(scope, cfg, connection) {
         ok: true,
         state: readState(cfg),
         preset: currentPresetId(),
+        presetName: loadPreset(currentPresetId()).name,
         presets: listPresets(),
         tier: detectTier(fs.existsSync(patchFile()) ? fs.readFileSync(patchFile(), 'utf8') : ''),
     }));
@@ -1049,6 +1050,67 @@ function registerRoutes(scope, cfg, connection) {
             b: { id: pb.id, name: pb.name },
             parts,
         });
+    });
+    // ── 路径与打开 ──────────────────────────────────────────────────────────
+    //
+    // 面板上「打开所在文件夹」按钮的后端。只允许打开本插件自己管理的那几个
+    // 目录，不接受前端传任意路径——否则这个面板就成了任意目录浏览器。
+    reg('paths', (req, res) => {
+        json(res, 200, {
+            ok: true,
+            items: [
+                { key: 'patch', label: '配置文件', path: patchFile(), dir: path.dirname(patchFile()), exists: fs.existsSync(patchFile()) },
+                { key: 'presets', label: '预设目录', path: presetsDir(), dir: presetsDir(), exists: fs.existsSync(presetsDir()) },
+                { key: 'snapshots', label: '备份目录', path: snapsDir(), dir: snapsDir(), exists: fs.existsSync(snapsDir()) },
+                { key: 'bundle', label: '插件目录', path: PKG, dir: PKG, exists: true },
+            ],
+        });
+    });
+    reg('reveal', async (req, res) => {
+        if (req.method !== 'POST')
+            return json(res, 405, { error: 'POST only' });
+        let body = {};
+        try {
+            body = JSON.parse((await readBody(req)) || '{}');
+        }
+        catch {
+            return json(res, 400, { error: 'invalid body' });
+        }
+        // 白名单：键而不是路径，杜绝前端指定任意位置
+        const table = {
+            patch: path.dirname(patchFile()),
+            presets: presetsDir(),
+            snapshots: snapsDir(),
+            bundle: PKG,
+        };
+        const target = table[String(body.key || '')];
+        if (!target)
+            return json(res, 400, { error: `未知目标 ${String(body.key)}` });
+        // 目录可能尚未创建（第一次用还没写过预设）
+        try {
+            if (!fs.existsSync(target))
+                fs.mkdirSync(target, { recursive: true });
+        }
+        catch (e) {
+            return json(res, 500, { error: String(e instanceof Error ? e.message : e) });
+        }
+        const { spawn } = await import('node:child_process');
+        try {
+            if (process.platform === 'win32') {
+                // explorer 找不到目录时退出码是 1，但并不代表打不开，所以不看退出码
+                spawn('explorer.exe', [target.replace(/\//g, '\\')], { detached: true, stdio: 'ignore' }).unref();
+            }
+            else if (process.platform === 'darwin') {
+                spawn('open', [target], { detached: true, stdio: 'ignore' }).unref();
+            }
+            else {
+                spawn('xdg-open', [target], { detached: true, stdio: 'ignore' }).unref();
+            }
+        }
+        catch (e) {
+            return json(res, 500, { error: String(e instanceof Error ? e.message : e) });
+        }
+        json(res, 200, { ok: true, opened: target });
     });
     // ── 预设 ────────────────────────────────────────────────────────────────
     // 预设只换正文，不改配置。切换预设后需要重新 apply 才会写进受管块。
