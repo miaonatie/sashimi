@@ -1129,6 +1129,12 @@ window.__ModuleLoader__.load({
           borderRadius: 7, border: 'none', background: 'transparent',
           cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
         },
+        presetToggleBtn: {
+          display: 'inline-flex', alignItems: 'center', gap: 7,
+          padding: '3px 8px 3px 4px', margin: '-3px 0 -3px -4px',
+          borderRadius: 7, border: 'none', background: 'transparent',
+          cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
+        },
         presetChevron: function (open) {
           return {
             display: 'inline-block', fontSize: 10,
@@ -2252,7 +2258,7 @@ window.__ModuleLoader__.load({
           h(
             'button',
             {
-              style: S.presetToggle(manageOpen),
+              style: S.presetToggle,
               onClick: function () { setManageOpen(!manageOpen) },
             },
             h('span', { style: S.presetChevron(manageOpen) }, '▸'),

@@ -41,6 +41,17 @@ if (fs.existsSync(clientSrc)) {
     console.error('client.js 语法检查失败')
     process.exit(check.status ?? 1)
   }
+
+  // 样式引用校验：把对象当函数调、或引用不存在的样式键，
+  // 浏览器里会让整个 slot 崩成空白，而语法检查查不出来。
+  const styleCheck = spawnSync(process.execPath, [path.join(ROOT, 'check-styles.mjs')], {
+    stdio: 'inherit',
+  })
+  if (styleCheck.status !== 0) {
+    console.error('样式引用校验失败，已阻止构建')
+    process.exit(styleCheck.status ?? 1)
+  }
+
   fs.copyFileSync(clientSrc, clientOut)
   console.log(`client.js -> dist/client.js (${fs.statSync(clientOut).size} B)`)
 }
