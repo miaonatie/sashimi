@@ -657,19 +657,23 @@ window.__ModuleLoader__.load({
         fileTab: function (on) {
           return {
             display: 'inline-flex',
+            // 纵向：标签在上、字节在下。之前没写方向，两个 span 挤成一行了
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: 34,
-            padding: '0 16px',
-            lineHeight: 1.25,
+            gap: 3,
+            minHeight: 46,
+            minWidth: 96,
+            padding: '0 18px',
+            lineHeight: 1.2,
             textAlign: 'center',
             cursor: 'pointer',
-            border: 'none',
-            borderRadius: 7,
+            border: '1px solid ' + (on ? 'transparent' : 'transparent'),
+            borderRadius: 8,
             background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
-            color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-tertiary)',
-            fontSize: 13.5,
-            fontWeight: on ? 620 : 430,
+            color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-secondary)',
+            fontSize: 14,
+            fontWeight: on ? 640 : 480,
             fontFamily: UI_FONT,
             transition: 'color .14s ease, background .14s ease',
             whiteSpace: 'nowrap',
@@ -1101,14 +1105,16 @@ window.__ModuleLoader__.load({
           overflow: 'hidden',
         },
         fileRow: {
-          display: 'flex', alignItems: 'center', gap: 12,
-          padding: '12px 24px', borderTop: '1px solid var(--dsw-alias-border-l1)',
+          display: 'flex', alignItems: 'center', gap: 14,
+          padding: '10px 24px',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          borderTop: '1px solid var(--dsw-alias-border-l2)',
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
-        fileTabs: { display: 'flex', gap: 2 },
+        fileTabs: { display: 'flex', gap: 4 },
         fileMeta: {
-          fontFamily: mono, fontSize: 12.5,
-          color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
+          fontFamily: mono, fontSize: 12.5, letterSpacing: '0.01em',
+          color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap',
         },
         editorInCard: {
           width: '100%', boxSizing: 'border-box',
@@ -1140,8 +1146,9 @@ window.__ModuleLoader__.load({
         presetBarWrap: { marginBottom: 20 },
         // 整行可点，不是只有箭头：高度 40，内距左右 16，与外层卡片对齐
         presetHead: {
-          display: 'flex', alignItems: 'center', gap: 10,
-          padding: '11px 16px', margin: 0,
+          display: 'flex', alignItems: 'center', gap: 11,
+          minHeight: 52,
+          padding: '0 18px', margin: 0,
           cursor: 'pointer', userSelect: 'none',
           borderRadius: 8, border: 'none', background: 'transparent',
           fontFamily: UI_FONT, color: 'inherit', width: '100%',
@@ -1676,17 +1683,17 @@ window.__ModuleLoader__.load({
         return h(
           'button',
           { key: c.key, style: S.fileTab(on), onClick: function () { setSel(c.rel) } },
-          h('span', { style: { display: 'block', fontWeight: 640, lineHeight: 1.35 } }, c.label),
+          h('span', { style: { display: 'block', lineHeight: 1.2 } }, c.label),
           h(
             'span',
             {
               style: {
                 display: 'block',
-                fontSize: 12,
-                // 蓝底上用同色系半透明文字，而不是继承灰色 —— 灰字压蓝底会糊
+                fontSize: 11.5,
+                lineHeight: 1.2,
+                letterSpacing: '0.02em',
                 color: on ? 'inherit' : 'var(--dsw-alias-label-quaternary)',
-                opacity: on ? 0.82 : 1,
-                marginTop: 2,
+                opacity: on ? 0.78 : 1,
                 fontFamily: 'ui-monospace, monospace',
               },
             },
