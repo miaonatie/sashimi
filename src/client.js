@@ -754,6 +754,9 @@ window.__ModuleLoader__.load({
           letterSpacing: '.07em',
           textTransform: 'uppercase',
           color: 'var(--dsw-alias-label-tertiary)',
+          lineHeight: 1,
+          display: 'inline-flex',
+          alignItems: 'center',
         },
         cardBody: { padding: '24px' },
 
@@ -1004,13 +1007,18 @@ window.__ModuleLoader__.load({
             transition: 'left .2s ease, background .2s ease',
           }
         },
-        swWrap: { display: 'inline-flex', alignItems: 'center', gap: 9 },
+        swWrap: { display: 'inline-flex', alignItems: 'center', gap: 9, lineHeight: 1 },
         swLabel: function (on) {
           return {
             fontSize: 13.5,
             fontWeight: 600,
             color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
             whiteSpace: 'nowrap',
+            // 行高 1 + flex 居中：否则中文的 letter box 上下留白不均，看着偏上
+            lineHeight: 1,
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: 20,
           }
         },
 
@@ -1112,9 +1120,12 @@ window.__ModuleLoader__.load({
         dim: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
 
         // ── 总览页 ────────────────────────────────────────────────────────
-        statRow: { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', flexWrap: 'wrap' },
-        statKey: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88 },
-        statVal: { fontSize: 14.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
+        statRow: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '8px 0', flexWrap: 'wrap', lineHeight: 1.4,
+        },
+        statKey: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88, lineHeight: 1.4 },
+        statVal: { fontSize: 14.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
         flow: { display: 'flex', alignItems: 'stretch', gap: 8, flexWrap: 'wrap' },
         flowBox: {
           flex: '1 1 150px', minWidth: 140, padding: '10px 12px', borderRadius: 9,
@@ -1139,7 +1150,7 @@ window.__ModuleLoader__.load({
           display: 'flex', alignItems: 'center', gap: 14, padding: '11px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
-        fileLabel: { fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 96, flexShrink: 0 },
+        fileLabel: { fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 96, flexShrink: 0, lineHeight: 1.5 },
         filePath: {
           flex: 1, minWidth: 0, fontFamily: mono, fontSize: 12,
           color: 'var(--dsw-alias-label-tertiary)',
@@ -1221,7 +1232,10 @@ window.__ModuleLoader__.load({
             transition: 'transform .2s cubic-bezier(.4,0,.2,1), background .18s ease, color .18s ease',
           }
         },
-        presetHeadTitle: { fontSize: 15.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetHeadTitle: {
+          fontSize: 15.5, fontWeight: 660, color: 'var(--dsw-alias-label-primary)',
+          lineHeight: 1, display: 'inline-flex', alignItems: 'center',
+        },
         presetHeadCount: {
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           height: 22, padding: '0 9px', borderRadius: 11,
@@ -1233,6 +1247,7 @@ window.__ModuleLoader__.load({
         presetCurHint: {
           fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)',
           whiteSpace: 'nowrap', marginLeft: 'auto',
+          lineHeight: 1, display: 'inline-flex', alignItems: 'center', height: 22,
         },
         presetList: {
           display: 'flex', flexDirection: 'column', gap: 10,
