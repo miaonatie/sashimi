@@ -1106,15 +1106,70 @@ function registerRoutes(scope, cfg, connection) {
     // 面板上「打开所在文件夹」按钮的后端。只允许打开本插件自己管理的那几个
     // 目录，不接受前端传任意路径——否则这个面板就成了任意目录浏览器。
     reg('paths', (req, res) => {
-        json(res, 200, {
-            ok: true,
-            items: [
-                { key: 'patch', label: 'Config file', labelZh: '配置文件', path: patchFile(), dir: path.dirname(patchFile()), exists: fs.existsSync(patchFile()) },
-                { key: 'presets', label: 'Preset folder', labelZh: '预设目录', path: presetsDir(), dir: presetsDir(), exists: fs.existsSync(presetsDir()) },
-                { key: 'snapshots', label: 'Backup folder', labelZh: '备份目录', path: snapsDir(), dir: snapsDir(), exists: fs.existsSync(snapsDir()) },
-                { key: 'bundle', label: 'Plugin folder', labelZh: '插件目录', path: PKG, dir: PKG, exists: true },
-            ],
-        });
+        // 目录先确保存在，否则界面上会出现「没有绿点」的困惑。
+        for (const d of [presetsDir(), snapsDir()]) {
+            try {
+                fs.mkdirSync(d, { recursive: true });
+            }
+            catch {
+                /* 建不了就让 exists 报 false */
+            }
+        }
+        const nowPreset = loadPreset(currentPresetId());
+        const items = [
+            {
+                key: 'patch',
+                label: 'Config file',
+                labelZh: '配置文件',
+                group: 'config',
+                path: patchFile(),
+                dir: path.dirname(patchFile()),
+                exists: fs.existsSync(patchFile()),
+                note: '受管区块写在这里',
+                noteEn: 'The managed block lives here',
+            },
+            {
+                key: 'presets',
+                label: 'Preset folder',
+                labelZh: '预设目录',
+                group: 'config',
+                path: presetsDir(),
+                dir: presetsDir(),
+                exists: fs.existsSync(presetsDir()),
+                note: '自定义预设的 JSON',
+                noteEn: 'Custom presets as JSON',
+            },
+            {
+                key: 'bundle',
+                label: 'Plugin folder',
+                labelZh: '插件目录',
+                group: 'config',
+                path: PKG,
+                dir: PKG,
+                exists: true,
+                note: '插件本体与内置契约',
+                noteEn: 'The plugin itself, bundled contracts',
+            },
+        ];
+        // 契约三件套：内置预设从包内读，自定义从 presets/*.json 读
+        for (const f of CONTRACT_FILES) {
+            const builtin = nowPreset.builtin;
+            items.push({
+                key: 'contract-' + f.key,
+                label: f.labelEn,
+                labelZh: f.label,
+                group: 'contract',
+                path: builtin
+                    ? path.join(PKG, f.rel)
+                    : path.join(presetsDir(), `${nowPreset.id}.json`),
+                dir: builtin ? path.dirname(path.join(PKG, f.rel)) : presetsDir(),
+                exists: builtin ? fs.existsSync(path.join(PKG, f.rel)) : true,
+                note: builtin ? '内置 · 包内文件' : '自定义 · 存在预设 JSON 里',
+                noteEn: builtin ? 'Bundled file inside the plugin' : 'Stored inside the preset JSON',
+                bytes: Buffer.byteLength(String(nowPreset.files[f.key] || ''), 'utf8'),
+            });
+        }
+        json(res, 200, { ok: true, items, preset: nowPreset.id });
     });
     reg('reveal', async (req, res) => {
         if (req.method !== 'POST')

@@ -96,6 +96,7 @@ window.__ModuleLoader__.load({
         howCmpRow6: 'Your own entries',
         howCmpRow6Both: 'Untouched — only the marked block is replaced',
         sectionFiles: 'Files',
+        filesConfig: 'Configuration', filesContract: 'Current preset text',
         openFolder: 'Open',
         presetCompare: 'Compare', presetCopy: 'Duplicate', presetRename: 'Rename', presetDelete: 'Delete',
         presetCopyTitle: 'Duplicate as custom preset', presetRenameTitle: 'Rename preset',
@@ -127,8 +128,8 @@ window.__ModuleLoader__.load({
         saved: function (b, backed) {
           return 'Saved ' + b + ' B' + (backed ? ' · previous version backed up' : '')
         },
-        bytesHint: function (c, b) {
-          return c + ' chars · ' + b + ' bytes'
+        bytesHint: function (c) {
+          return c + ' chars'
         },
         dirty: 'Unsaved',
         apply: 'Apply',
@@ -253,6 +254,7 @@ window.__ModuleLoader__.load({
         howCmpRow6Both: '不动 —— 只替换标记内的区块',
 
         sectionFiles: '文件位置',
+        filesConfig: '配置', filesContract: '当前预设的正文',
         openFolder: '打开',
         presetCompare: '对比', presetCopy: '复制', presetRename: '改名', presetDelete: '删除',
         presetCopyTitle: '复制为自定义预设', presetRenameTitle: '重命名预设',
@@ -284,8 +286,8 @@ window.__ModuleLoader__.load({
         saved: function (b, backed) {
           return '已保存 ' + b + ' B' + (backed ? ' · 旧版已备份' : '')
         },
-        bytesHint: function (c, b) {
-          return c + ' 字符 · ' + b + ' 字节'
+        bytesHint: function (c) {
+          return c + ' 字符'
         },
         dirty: '未保存',
         apply: '应用配置',
@@ -491,9 +493,7 @@ window.__ModuleLoader__.load({
       },
     ]
 
-    // 只有两档：官方原样 / sashimi 注入。
-    // 早先还有 user 和 stock 两档，靠条目数猜，猜不准就会把用户自己的配置
-    // 显示成「原配置」，看着像被重置。现在只看受管块在不在。
+    // 只有两档：官方原样 / sashimi 注入。只看受管块在不在，不做推断。
     // ── 服务端 ────────────────────────────────────────────────────────────
     function call(name, init, L) {
       return fetch(API + '/' + name, init).then(
@@ -746,7 +746,7 @@ window.__ModuleLoader__.load({
         fileTab: function (on) {
           return {
             display: 'inline-flex',
-            // 纵向：标签在上、字节在下。之前没写方向，两个 span 挤成一行了
+            // 纵向：标签在上、字节在下
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1170,6 +1170,15 @@ window.__ModuleLoader__.load({
           display: 'flex', alignItems: 'center', color: 'var(--dsw-alias-label-quaternary)',
           fontSize: 15, padding: '0 2px',
         },
+        pathGroup: { marginBottom: 4 },
+        pathGroupTitle: {
+          fontSize: 12, fontWeight: 620, letterSpacing: '0.06em', textTransform: 'uppercase',
+          color: 'var(--dsw-alias-label-quaternary)',
+          padding: '10px 0 6px',
+        },
+        pathNameBox: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 150 },
+        pathLabel: { fontSize: 13.5, fontWeight: 550, color: 'var(--dsw-alias-label-primary)' },
+        pathNote: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)' },
         pathRow: {
           display: 'flex', alignItems: 'center', gap: 14, padding: '11px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
@@ -1722,14 +1731,17 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: Object.assign({}, S.cardBody, { paddingTop: 2 }) },
-            h(
-              'div',
-              { style: S.statRow },
-              h('span', { style: S.statKey }, L.presetActive),
-              h('span', { style: S.statVal }, presetName),
-              h('span', { style: S.grow }),
-              h(Btn, { S: S, onClick: function () { p.onGoto(1) } }, L.presetManage),
-            ),
+            // 关着的时候没有预设可言——配置就是用户自己的，不必显示一行空的。
+            tier === 'sashimi'
+              ? h(
+                  'div',
+                  { style: S.statRow },
+                  h('span', { style: S.statKey }, L.presetActive),
+                  h('span', { style: S.statVal }, presetName),
+                  h('span', { style: S.grow }),
+                  h(Btn, { S: S, onClick: function () { p.onGoto(1) } }, L.presetManage),
+                )
+              : null,
             tier === 'sashimi'
               ? h('div', { style: S.dim }, L.tierSashimiHint)
               : h('div', { style: S.dim }, L.tierOfficialHint),
@@ -1827,16 +1839,32 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 2 }) },
-            (paths || []).map(function (it) {
-              return h(
-                'div',
-                { key: it.key, style: S.pathRow },
-                h('span', { style: S.fileLabel }, it.label),
-                h('span', { style: S.filePath, title: it.path }, it.path),
-                h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
-                h(Btn, { S: S, onClick: function () { reveal(it.key) } }, L.openFolder),
-              )
-            }),
+            // 分两组：配置类，以及当前预设的三个契约文件
+            (function () {
+              var groups = [
+                { id: 'config', title: L.filesConfig, items: (paths || []).filter(function (x) { return x.group === 'config' }) },
+                { id: 'contract', title: L.filesContract, items: (paths || []).filter(function (x) { return x.group === 'contract' }) },
+              ]
+              return groups.map(function (g) {
+                if (!g.items.length) return null
+                return h('div', { key: g.id, style: S.pathGroup },
+                  h('div', { style: S.pathGroupTitle }, g.title),
+                  g.items.map(function (it) {
+                    return h(
+                      'div',
+                      { key: it.key, style: S.pathRow },
+                      h('div', { style: S.pathNameBox },
+                        h('div', { style: S.pathLabel }, (p.lang === 'zh' ? it.labelZh : it.label) || it.label),
+                        h('div', { style: S.pathNote }, (p.lang === 'zh' ? it.note : it.noteEn) || ''),
+                      ),
+                      h('span', { style: S.filePath, title: it.path }, it.path),
+                      h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
+                      h(Btn, { S: S, onClick: function () { reveal(it.key) } }, L.openFolder),
+                    )
+                  }),
+                )
+              })
+            })(),
             paths ? null : h('div', { style: S.dim }, L.loading),
           ),
         ),
@@ -1960,7 +1988,7 @@ window.__ModuleLoader__.load({
           h('div', { style: S.fileTabs }, tabs),
           h('span', { style: S.grow }),
           h('span', { style: S.fileMeta },
-            L.bytesHint(text.length, bytes)),
+            L.bytesHint(text.length)),
         ),
 
         // ③ 只读提示（内置预设）
