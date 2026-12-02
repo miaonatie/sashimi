@@ -1137,13 +1137,16 @@ window.__ModuleLoader__.load({
           textAlign: 'left', boxSizing: 'border-box',
           transition: 'background .14s ease',
         },
+        // 折叠箭头：SVG 描边，圆形容器，展开时转 90°
         presetChevron: function (open) {
           return {
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: 18, height: 18, flexShrink: 0, fontSize: 14, lineHeight: 1,
-            color: 'var(--dsw-alias-label-tertiary)',
+            width: 26, height: 26, flexShrink: 0,
+            borderRadius: 7,
+            background: open ? 'var(--sashimi-blue-bg)' : 'transparent',
+            color: open ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-secondary)',
             transform: open ? 'rotate(90deg)' : 'none',
-            transition: 'transform .18s ease',
+            transition: 'transform .2s cubic-bezier(.4,0,.2,1), background .18s ease, color .18s ease',
           }
         },
         presetHeadTitle: { fontSize: 15.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
@@ -2273,7 +2276,21 @@ window.__ModuleLoader__.load({
             'aria-expanded': manageOpen,
             onClick: function () { setManageOpen(!manageOpen) },
           },
-          h('span', { style: S.presetChevron(manageOpen) }, '▸'),
+          h(
+            'span',
+            { style: S.presetChevron(manageOpen), 'aria-hidden': true },
+            h(
+              'svg',
+              { viewBox: '0 0 16 16', width: 16, height: 16, fill: 'none' },
+              h('path', {
+                d: 'M6 3.5 10.5 8 6 12.5',
+                stroke: 'currentColor',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+              }),
+            ),
+          ),
           h('span', { style: S.presetHeadTitle }, L.presetManage),
           h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
           h('span', { style: S.presetCurHint },
