@@ -53,6 +53,14 @@ window.__ModuleLoader__.load({
         flowPrompt: 'Prompt', flowPromptD: 'Injected at both ends of the system prompt.',
         flowNote: 'Turning the switch off removes the managed block; your own entries stay untouched.',
         howLayer1: 'Your message',
+        howLayer2Head: 'sashimi: persona.md',
+        howLayer2Tail: 'sashimi: contract.md + anchor.md',
+        howLayer3Tail: 'DSH: tool catalog, plan rules',
+        howSrcUser: 'verbatim',
+        howSampleUser: '你好',
+        howSamplePersona: '你是…（persona.md 全文，含称呼与身份）',
+        howSampleSuffix: '…（contract.md + anchor.md 全文，约 18 KB）',
+        howToOne: '以上全部拼成一段文本，作为一次请求发出',
         howLayer1D: 'The text you type. Nothing here is modified by sashimi.',
         howLayer2: 'sashimi wraps it',
         howLayer2D: 'personaPrefix goes in front, personaSuffix behind. The tool and sandbox limits are also set here, so they apply to the whole turn.',
@@ -210,6 +218,14 @@ window.__ModuleLoader__.load({
         flowNote: '关掉开关就移除受管区块，你自己写的条目不受影响。',
         howIntro: '你打的一句话，在模型看到之前会经过四层。sashimi 只拥有第二层，其余都是 DSH 原有的。',
         howLayer1: '你输入的这句话',
+        howLayer2Head: 'sashimi：persona.md',
+        howLayer2Tail: 'sashimi：contract.md + anchor.md',
+        howLayer3Tail: 'DSH：工具目录、plan 规则',
+        howSrcUser: '原文',
+        howSampleUser: '你好',
+        howSamplePersona: '你是…（persona.md 全文，含称呼与身份）',
+        howSampleSuffix: '…（contract.md + anchor.md 全文，约 18 KB）',
+        howToOne: '以上全部拼成一段文本，作为一次请求发出',
         howLayer1D: '你打的原文，sashimi 不改它。',
         howLayer2: 'sashimi 包装',
         howLayer2D: 'personaPrefix 放前面，personaSuffix 放后面。工具与沙箱限额也在这一层设定，对整轮都生效。',
@@ -1329,6 +1345,55 @@ window.__ModuleLoader__.load({
         howLead: { fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
         howBlockTitle: { fontSize: 14.5, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', marginBottom: 7 },
 
+        // ── 嵌套结构图 ────────────────────────────────────────────────────
+        nestBox: { display: 'flex', flexDirection: 'column', gap: 0 },
+        nestOuter: {
+          border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 10,
+          background: 'var(--dsw-alias-bg-base)', padding: '12px 14px',
+          display: 'flex', flexDirection: 'column', gap: 8,
+        },
+        nestOuterHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+        nestOuterTail: {
+          display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+          paddingTop: 8, borderTop: '1px dashed var(--dsw-alias-border-l2)',
+        },
+        nestMine: {
+          border: '1px solid var(--sashimi-blue)', borderRadius: 8,
+          background: 'var(--sashimi-blue-bg)', padding: '9px 12px',
+          display: 'flex', flexDirection: 'column', gap: 6,
+        },
+        nestMineHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+        nestUser: {
+          border: '1px solid var(--dsw-alias-border-l3)', borderRadius: 8,
+          background: 'var(--dsw-alias-bg-layer-2)', padding: '9px 12px',
+          display: 'flex', flexDirection: 'column', gap: 6,
+        },
+        nestUserHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+        nestLabel: { fontSize: 12.5, fontWeight: 620, color: 'var(--dsw-alias-label-secondary)' },
+        nestLabelMine: { fontSize: 12.5, fontWeight: 660, color: 'var(--dsw-alias-label-primary)' },
+        nestTag: {
+          fontSize: 11, fontFamily: mono, color: 'var(--sashimi-blue)',
+          background: 'var(--sashimi-blue-bg)', padding: '1px 7px', borderRadius: 5,
+        },
+        nestTagDim: {
+          fontSize: 11, fontFamily: mono, color: 'var(--dsw-alias-label-quaternary)',
+          background: 'var(--dsw-alias-bg-layer-2)', padding: '1px 7px', borderRadius: 5,
+        },
+        nestCodeMine: {
+          fontFamily: mono, fontSize: 11.5, lineHeight: 1.6,
+          color: 'var(--dsw-alias-label-secondary)',
+          paddingLeft: 2, wordBreak: 'break-word',
+        },
+        nestCodeUser: {
+          fontFamily: mono, fontSize: 13, lineHeight: 1.6,
+          color: 'var(--dsw-alias-label-primary)', fontWeight: 560,
+          paddingLeft: 2,
+        },
+        nestArrow: {
+          fontSize: 12, color: 'var(--dsw-alias-label-tertiary)',
+          textAlign: 'center', padding: '10px 0 0',
+        },
+
         wrapStack: { display: 'flex', flexDirection: 'column', gap: 7, marginTop: 14 },
         wrapLayer: function (tone, idx) {
           var isMine = tone === 'mine'
@@ -1757,27 +1822,49 @@ window.__ModuleLoader__.load({
             'div',
             { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 26 }) },
 
-            // ① 四层流水线：一句话怎么被加工
+            // ① 嵌套结构：用「你好」把真实的包裹关系画出来
             h('div', null,
               h('div', { style: S.howLead }, L.howIntro),
-              h('div', { style: S.wrapStack },
-                [
-                  { t: L.howLayer4, d: L.howLayer4D, tone: 'harness' },
-                  { t: L.howLayer3, d: L.howLayer3D, tone: 'harness' },
-                  { t: L.howLayer2, d: L.howLayer2D, tone: 'mine' },
-                  { t: L.howLayer1, d: L.howLayer1D, tone: 'user' },
-                ].map(function (it, i) {
-                  return h('div', { key: 'w' + i, style: S.wrapLayer(it.tone, i) },
-                    h('div', { style: S.wrapLayerHead },
-                      h('span', { style: S.wrapLayerTitle }, it.t),
-                      it.tone === 'mine'
-                        ? h('span', { style: S.wrapTag }, L.howSrcPreset)
-                        : it.tone === 'harness'
-                          ? h('span', { style: S.wrapTagDim }, L.howSrcHarness)
-                          : null),
-                    h('div', { style: S.wrapLayerD }, it.d))
-                }),
+
+              // 最终文本：一层套一层的盒子，缩进体现嵌套
+              h('div', { style: S.nestBox },
+
+                // 最外层：DSH 组装
+                h('div', { style: S.nestOuter },
+                  h('div', { style: S.nestOuterHead },
+                    h('span', { style: S.nestLabel }, L.howLayer3),
+                    h('span', { style: S.nestTagDim }, L.howSrcHarness)),
+
+                  // 里面一层：sashimi 的头
+                  h('div', { style: S.nestMine },
+                    h('div', { style: S.nestMineHead },
+                      h('span', { style: S.nestLabelMine }, L.howLayer2Head),
+                      h('span', { style: S.nestTag }, 'personaPrefix · order 0')),
+                    h('div', { style: S.nestCodeMine }, L.howSamplePersona)),
+
+                  // 再里：用户原文
+                  h('div', { style: S.nestUser },
+                    h('div', { style: S.nestUserHead },
+                      h('span', { style: S.nestLabel }, L.howLayer1),
+                      h('span', { style: S.nestTagDim }, L.howSrcUser)),
+                    h('div', { style: S.nestCodeUser }, L.howSampleUser)),
+
+                  // 再里：sashimi 的尾
+                  h('div', { style: S.nestMine },
+                    h('div', { style: S.nestMineHead },
+                      h('span', { style: S.nestLabelMine }, L.howLayer2Tail),
+                      h('span', { style: S.nestTag }, 'personaSuffix · order 10200')),
+                    h('div', { style: S.nestCodeMine }, L.howSampleSuffix)),
+
+                  // 合回外层：DSH 的尾巴
+                  h('div', { style: S.nestOuterTail },
+                    h('span', { style: S.nestLabel }, L.howLayer3Tail),
+                    h('span', { style: S.nestTagDim }, L.howSrcHarness)),
+                ),
+
+                h('div', { style: S.nestArrow }, L.howToOne),
               ),
+
               h('div', { style: S.wrapNote }, L.howWrapD),
             ),
 
