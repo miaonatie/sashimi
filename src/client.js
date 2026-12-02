@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
         presetReadOnly: 'Built-in preset, read-only. Duplicate it to edit.',
         presetSashimiHint: 'Injected at both ends. Restart DSH after toggling.',
         confirm: 'Confirm', close: 'Close', cancel: 'Cancel',
+        presetNoDesc: 'No description',
         tierOfficialHint: 'No sashimi block. Your patch file as it stands.',
         tierSashimi: 'sashimi',
         tierSashimiHint: 'Contract injected, limits raised.',
@@ -162,6 +163,7 @@ window.__ModuleLoader__.load({
         presetReadOnly: '内置预设，只读。想改先复制一份。',
         presetSashimiHint: '注入到首尾两端。切换后需重启 DSH。',
         confirm: '确定', close: '关闭', cancel: '取消',
+        presetNoDesc: '暂无说明',
         tierOfficialHint: '没有 sashimi 区块，你的配置保持原样。',
         tierSashimi: 'sashimi',
         tierSashimiHint: '契约已注入，限额已放开。',
@@ -581,11 +583,10 @@ window.__ModuleLoader__.load({
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
         tab: function (on) {
-          // 选中的标签不用整块蓝底：蓝+蓝在暗色主题下字会糊。
-          // 改成底部 2px 蓝线 + 主色文字，未选中用次级灰，对比清楚且不刺眼。
+          // 底部 2px 蓝线 + 主色文字；整块蓝底在暗色下会把字压糊。
+          // 不用 flex:1——文件标签要按内容撑开，而不是把整行铺满。
           return {
-            flex: 1,
-            padding: '9px 14px 10px',
+            padding: '10px 13px 9px',
             cursor: 'pointer',
             border: 'none',
             borderRadius: '8px 8px 0 0',
@@ -615,6 +616,8 @@ window.__ModuleLoader__.load({
           transition: 'border-color .14s ease',
         },
         cardHead: {
+          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
+          padding: '13px 16px 10px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -919,13 +922,7 @@ window.__ModuleLoader__.load({
           }
         },
 
-        presetBarWrap: { marginBottom: 12 },
-        presetBar: {
-          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
-          paddingBottom: 11, borderBottom: '1px solid var(--dsw-alias-border-l2)',
-        },
-        presetBarLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
-        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 8, lineHeight: 1.55 },
+        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.55, minWidth: 0 },
         select: {
           padding: '6px 26px 6px 10px', borderRadius: 8,
           border: '1px solid var(--dsw-alias-border-l2)',
@@ -1017,6 +1014,47 @@ window.__ModuleLoader__.load({
         presetMetaRow: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
         presetDescInline: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.5 },
         presetSize: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
+
+        // ── 契约页的大卡片 ────────────────────────────────────────────────
+        bigCard: {
+          border: '1px solid var(--dsw-alias-border-l2)',
+          borderRadius: 11,
+          background: 'var(--dsw-alias-bg-layer-1)',
+          overflow: 'hidden',
+        },
+        fileRow: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '0 16px', borderTop: '1px solid var(--dsw-alias-border-l1)',
+          borderBottom: '1px solid var(--dsw-alias-border-l2)',
+        },
+        fileTabs: { display: 'flex', gap: 2 },
+        fileMeta: {
+          fontFamily: mono, fontSize: 11.5,
+          color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
+        },
+        editorInCard: {
+          width: '100%', boxSizing: 'border-box',
+          minHeight: 320, maxHeight: '58vh',
+          padding: '14px 16px',
+          border: 'none', outline: 'none', resize: 'vertical',
+          background: 'transparent',
+          color: 'var(--dsw-alias-label-primary)',
+          fontFamily: mono, fontSize: 12.5, lineHeight: 1.68,
+        },
+        cardBar: {
+          display: 'flex', alignItems: 'center', gap: 8,
+          padding: '11px 16px',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+        },
+        presetMetaRow: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '0 16px 11px',
+        },
+        presetKb: {
+          fontFamily: mono, fontSize: 11.5,
+          color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
+        },
 
         center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
         snapRow: {
@@ -1482,32 +1520,48 @@ window.__ModuleLoader__.load({
 
       var bytes = new TextEncoder().encode(text).length
 
+      // 整个契约页是「一张大卡片」：预设头 + 文件切换 + 编辑器 + 操作栏，
+      // 用分隔线分层，而不是拆成几个独立卡片——信息上下连贯，视线不用跳。
       return h(
         'div',
-        null,
+        { style: S.bigCard },
+
+        // ① 头部：预设选择 + 元信息 + 操作
         h(PresetBar, {
           S: S, L: L, lang: p.lang, preset: p.preset, busy: busy,
           setBusy: setBusy, setMsg: setMsg, onSwitched: p.onPresetChanged,
         }),
-        h('div', { style: S.tabs }, tabs),
+
+        // ② 文件切换（三件套）+ 当前文件字节数
+        h('div', { style: S.fileRow },
+          h('div', { style: S.fileTabs }, tabs),
+          h('span', { style: S.grow }),
+          h('span', { style: S.fileMeta },
+            L.bytesHint(text.length, bytes)),
+        ),
+
+        // ③ 只读提示（内置预设）
         readOnly ? h('div', { style: S.lockHint }, L.presetReadOnly) : null,
+
+        // ④ 编辑器
         h('textarea', {
-          style: readOnly ? Object.assign({}, S.editor, { opacity: 0.72 }) : S.editor,
+          style: readOnly ? Object.assign({}, S.editorInCard, { opacity: 0.72 }) : S.editorInCard,
           value: text,
           spellCheck: false,
           readOnly: readOnly,
           onChange: function (e) { if (!readOnly) setText(e.target.value) },
         }),
-        h(
-          'div',
-          { style: Object.assign({}, S.row, { marginTop: 14 }) },
-          h(Btn, { S: S, variant: 'primary', onClick: save, disabled: busy || !dirty || readOnly }, dirty ? L.save : L.noChange),
+
+        // ⑤ 操作栏
+        h('div', { style: S.cardBar },
+          h(Btn, { S: S, variant: 'primary', onClick: save, disabled: busy || !dirty || readOnly },
+            dirty ? L.save : L.noChange),
           h(Btn, { S: S, onClick: function () { setText(orig) }, disabled: !dirty }, L.discard),
           h('span', { style: S.grow }),
           dirty ? h(Badge, { S: S, tone: 'warn' }, L.dirty) : null,
-          h('span', { style: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)' } }, L.bytesHint(text.length, bytes)),
         ),
-        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
+
+        msg ? h('div', { style: { padding: '0 16px 14px' } }, h(Notice, { S: S, tone: msg.tone }, msg.text)) : null,
       )
     }
 
@@ -1954,11 +2008,10 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { style: S.presetBarWrap },
-        h(
-          'div',
-          { style: S.presetBar },
-          h('span', { style: S.presetBarLabel }, L.presetCurrent),
+        null,
+        // 第一行：标题 + 下拉 + 内置/自定义标签
+        h('div', { style: S.cardHead },
+          h('div', { style: S.cardTitle }, L.presetCurrent),
           h('select', {
             style: S.select,
             value: cur,
@@ -1967,7 +2020,9 @@ window.__ModuleLoader__.load({
           }, list.map(function (pr) {
             return h('option', { key: pr.id, value: pr.id }, pr.name + (pr.builtin ? '' : ' · ' + L.presetCustom))
           })),
-          h(Badge, { S: S, tone: meta.builtin ? 'info' : 'success' }, meta.builtin ? L.presetBuiltin : L.presetCustom),
+          // info 在 DSH 里没有对应的 state 色，用 business（中性蓝）代替
+          h(Badge, { S: S, tone: meta.builtin ? 'business' : 'success' },
+            meta.builtin ? L.presetBuiltin : L.presetCustom),
           h('span', { style: S.grow }),
           h(Btn, { S: S, onClick: askDiff, disabled: p.busy, title: L.presetCompare }, L.presetCompare),
           h(Btn, { S: S, disabled: p.busy, onClick: function () {
@@ -1981,13 +2036,11 @@ window.__ModuleLoader__.load({
             act({ action: 'delete', id: cur }, function (j) { return L.presetDeleted(j.deleted) })
           } }, L.presetDelete),
         ),
-        // 预设的元信息一行：说明 + 体量，替代原来散在 Overview 里的「契约体量」
-        h(
-          'div',
-          { style: S.presetMetaRow },
-          meta.description ? h('span', { style: S.presetDescInline }, meta.description) : null,
+        // 第二行：说明 + 体量
+        h('div', { style: S.presetMetaRow },
+          h('span', { style: S.presetDesc }, meta.description || L.presetNoDesc),
           h('span', { style: S.grow }),
-          h('span', { style: S.presetSize }, (meta.bytes ? Math.round(meta.bytes / 1024) + ' KB' : '0 KB')),
+          h('span', { style: S.presetKb }, Math.round((meta.bytes || 0) / 1024) + ' KB'),
         ),
         dlg
           ? h('div', { style: S.modalWrap, onClick: function (e) { if (e.target === e.currentTarget) setDlg(null) } },
