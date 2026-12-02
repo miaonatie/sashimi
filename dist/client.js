@@ -40,18 +40,20 @@ window.__ModuleLoader__.load({
         refreshing: 'Refreshing…',
         tabs: ['Overview', 'Contract', 'Settings'],
         sectionTiers: 'Mode',
-        tierOfficial: 'Official',
         presetManage: 'Presets', presetCount: 'total', presetLines: 'lines',
         presetSelect: 'Use', presetSelected: 'Active', presetUpdated: 'updated',
         presetCopySuffix: 'copy',
         on: 'On', off: 'Off',
         presetActive: 'Active preset', presetManage: 'Manage',
-        sectionHow: 'How it works',
+        sectionHow: 'Preview',
+        pvOn: 'injected', pvOff: 'not injected',
+        pvYou: 'you', pvSample: '你好',
+        pvPersonaOn: '[MODE: OPERATOR] 只称呼他为主人。任务优先…',
+        pvPersonaOff: '',
+        pvContractOn: '## 执行模式：本地全权交付…（约 18 KB）',
+        pvContractOff: '',
+        pvFoot: 'Both blocks go into every request as the system message.',
         howIntro: 'Read from the inside out. Only the two blue blocks come from sashimi; everything else is stock DSH.',
-        flowPreset: 'Preset', flowPresetD: 'Three text files: persona, contract, anchor.',
-        flowPatch: 'Patch', flowPatchD: 'A managed block in cordis.patch.yml.',
-        flowPrompt: 'Prompt', flowPromptD: 'Injected at both ends of the system prompt.',
-        flowNote: 'Turning the switch off removes the managed block; your own entries stay untouched.',
         howLayer1: 'Your message',
         howLayer2Head: 'sashimi: persona.md',
         howLayer2Tail: 'sashimi: contract.md + anchor.md',
@@ -83,9 +85,6 @@ window.__ModuleLoader__.load({
         presetSashimiHint: 'Injected at both ends. Restart DSH after toggling.',
         confirm: 'Confirm', close: 'Close', cancel: 'Cancel',
         presetNoDesc: 'No description',
-        tierOfficialHint: 'No sashimi block. Your patch file as it stands.',
-        tierSashimi: 'sashimi',
-        tierSashimiHint: 'Contract injected, limits raised.',
         current: 'current',
         switchTo: 'Switch',
         sectionRuntime: 'Runtime',
@@ -115,20 +114,9 @@ window.__ModuleLoader__.load({
         appliedMsg: function (kb) {
           return 'Written ' + kb + ' KB · restart DSH to load'
         },
-        snap: 'Snapshot',
-        snapping: 'Saving…',
-        snapMsg: function (n) {
-          return 'Snapshot saved: ' + n
-        },
         sectionSnaps: 'Snapshots',
         noSnaps: 'No snapshots yet',
         kindBaseline: 'Initial',
-        snapRename: 'Rename',
-        snapDelete: 'Delete',
-        snapDragHint: 'Drag to reorder',
-        snapBaselineLocked: 'The first backup cannot be deleted',
-        snapDeleted: 'Backup deleted',
-        snapRenamed: 'Renamed',
         presetCurrent: 'Active preset',
         presetBuiltin: 'Built-in',
         presetCustom: 'Custom',
@@ -139,7 +127,6 @@ window.__ModuleLoader__.load({
         presetDelete: 'Delete',
         presetNeedsApply: 'Preset switched. Apply it on the Settings tab to write it into the config.',
         presetDeleteBlocked: 'The active preset cannot be deleted.',
-        presetNameHint: 'Preset name (blank uses the id)',
         presetIdHint: 'id: lowercase letters, digits, hyphens',
         presetDescHint: 'One line on what this contract is for',
         presetCreated: function (n) { return 'Preset ' + n + ' created' },
@@ -175,17 +162,19 @@ window.__ModuleLoader__.load({
         refreshing: '刷新中…',
         tabs: ['总览', '契约正文', '参数'],
         sectionTiers: '模式',
-        tierOfficial: '官方',
         presetManage: '预设管理', presetCount: '个', presetLines: '行',
         presetSelect: '使用', presetSelected: '生效中', presetUpdated: '更新于',
         presetCopySuffix: '副本',
         on: '开', off: '关',
         presetActive: '生效预设', presetManage: '管理',
-        sectionHow: '工作原理',
-        flowPreset: '预设', flowPresetD: '三个文本文件：persona、contract、anchor。',
-        flowPatch: '配置', flowPatchD: '写入 cordis.patch.yml 的受管区块。',
-        flowPrompt: '提示词', flowPromptD: '注入到 system prompt 的首尾两端。',
-        flowNote: '关掉开关就移除受管区块，你自己写的条目不受影响。',
+        sectionHow: '预览',
+        pvOn: '已注入', pvOff: '未注入',
+        pvYou: '你', pvSample: '你好',
+        pvPersonaOn: '[MODE: OPERATOR] 只称呼他为主人。任务优先…',
+        pvPersonaOff: '',
+        pvContractOn: '## 执行模式：本地全权交付…（约 18 KB）',
+        pvContractOff: '',
+        pvFoot: '两块都随每次请求作为 system 消息发出。',
         howIntro: '从内往外看。只有两块蓝色来自 sashimi，其余都是 DSH 原有。',
         howLayer1: '你输入的这句话',
         howLayer2Head: 'sashimi：persona.md',
@@ -219,9 +208,6 @@ window.__ModuleLoader__.load({
         presetSashimiHint: '注入到首尾两端。切换后需重启 DSH。',
         confirm: '确定', close: '关闭', cancel: '取消',
         presetNoDesc: '暂无说明',
-        tierOfficialHint: '没有 sashimi 区块，你的配置保持原样。',
-        tierSashimi: 'sashimi',
-        tierSashimiHint: '契约已注入，限额已放开。',
         current: '当前',
         switchTo: '切换到',
         sectionRuntime: '运行状态',
@@ -251,20 +237,9 @@ window.__ModuleLoader__.load({
         appliedMsg: function (kb) {
           return '已写入 ' + kb + ' KB · 重启 DSH 载入'
         },
-        snap: '存快照',
-        snapping: '存档中…',
-        snapMsg: function (n) {
-          return '已存档：' + n
-        },
         sectionSnaps: '快照',
         noSnaps: '还没有快照',
         kindBaseline: '首次',
-        snapRename: '改名',
-        snapDelete: '删除',
-        snapDragHint: '拖动可调整顺序',
-        snapBaselineLocked: '首次备份不能删除',
-        snapDeleted: '已删除备份',
-        snapRenamed: '已改名',
         presetCurrent: '当前预设',
         presetBuiltin: '内置',
         presetCustom: '自定义',
@@ -275,7 +250,6 @@ window.__ModuleLoader__.load({
         presetDelete: '删除',
         presetNeedsApply: '预设已切换，回「参数」页应用后才会写进配置。',
         presetDeleteBlocked: '当前选中的预设不能删除。',
-        presetNameHint: '预设名（留空则用 id）',
         presetIdHint: 'id：小写字母、数字、连字符',
         presetDescHint: '一句话说明这份契约的用途',
         presetCreated: function (n) { return '已创建预设 ' + n },
@@ -580,37 +554,6 @@ window.__ModuleLoader__.load({
       return {
         tone: tone,
         // ── 三步流水线 ────────────────────────────────────────────────────
-        flowStep: function (i) {
-          var tints = ['var(--sashimi-blue)', 'var(--dsw-alias-state-success-primary)', 'var(--dsw-alias-state-warn-primary)']
-          return {
-            flex: '1 1 240px',
-            minWidth: 210,
-            display: 'flex',
-            gap: 14,
-            padding: '18px 18px 16px',
-            borderRadius: 11,
-            border: '1px solid var(--dsw-alias-border-l2)',
-            background: 'var(--dsw-alias-bg-layer-1)',
-            borderTop: '2px solid ' + tints[i] ,
-          }
-        },
-        flowNum: {
-          width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 12, fontWeight: 700, color: '#fff', background: 'var(--sashimi-blue)',
-          marginTop: 1,
-        },
-        flowBodyBox: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 },
-        flowStepTitle: { fontSize: 15, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
-        flowFiles: { fontFamily: mono, fontSize: 12.5, lineHeight: 1.75, color: 'var(--sashimi-blue)', wordBreak: 'break-word' },
-        flowDesc: { fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
-        flowWhy: {
-          fontSize: 12.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-tertiary)',
-          borderTop: '1px dashed var(--dsw-alias-border-l2)',
-          paddingTop: 10, marginTop: 4,
-        },
-        flowArrowBox: { display: 'flex', alignItems: 'center', padding: '0 12px', color: 'var(--dsw-alias-label-quaternary)' },
-        flowArrowIn: { display: 'inline-block', animation: 'sashimi-flow 2.4s ease-in-out infinite' },
         page: {
           flex: 1,
           minHeight: 0,
@@ -724,11 +667,6 @@ window.__ModuleLoader__.load({
             whiteSpace: 'nowrap',
           }
         },
-        tabHover: function (on) {
-          return {
-            background: on ? 'transparent' : 'var(--sashimi-hover)',
-          }
-        },
 
         card: {
           border: '1px solid var(--dsw-alias-border-l2)',
@@ -766,43 +704,6 @@ window.__ModuleLoader__.load({
         mono: { fontFamily: mono, fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
 
         // 选中态：蓝色描边 + 左侧色条 + 极淡蓝底，不做整块填充
-        tierCard: function (on, dc) {
-          return {
-            position: 'relative',
-            padding: '14px 16px 14px 20px',
-            borderRadius: 11,
-            cursor: on ? 'default' : 'pointer',
-            border: '1.5px solid ' + (on ? BLUE : 'var(--dsw-alias-border-l2)'),
-            background: on ? BLUE_BG : 'transparent',
-            transition: 'border-color .14s ease, background .14s ease, opacity .14s ease',
-            textAlign: 'left',
-            width: '100%',
-            font: 'inherit',
-            color: 'inherit',
-            opacity: on || !dc ? 1 : 0.72,
-          }
-        },
-        tierBar: function (on) {
-          return {
-            position: 'absolute',
-            left: 0,
-            top: 8,
-            bottom: 8,
-            width: 4,
-            borderRadius: 3,
-            background: on ? BLUE : 'transparent',
-            transition: 'background .14s ease',
-          }
-        },
-        tierName: {
-          fontSize: 15.5,
-          fontWeight: 640,
-          color: 'var(--dsw-alias-label-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-        },
-        tierHint: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3 },
 
         badge: function (toneName) {
           var t = tone(toneName)
@@ -1126,17 +1027,6 @@ window.__ModuleLoader__.load({
         },
         statKey: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88, lineHeight: 1.4 },
         statVal: { fontSize: 14.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
-        flow: { display: 'flex', alignItems: 'stretch', gap: 8, flexWrap: 'wrap' },
-        flowBox: {
-          flex: '1 1 150px', minWidth: 140, padding: '10px 12px', borderRadius: 9,
-          border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-1)',
-        },
-        flowT: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
-        flowD: { fontSize: 12.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)' },
-        flowArrow: {
-          display: 'flex', alignItems: 'center', color: 'var(--dsw-alias-label-quaternary)',
-          fontSize: 15, padding: '0 2px',
-        },
         pathGroup: { marginBottom: 4 },
         pathGroupTitle: {
           fontSize: 12, fontWeight: 620, letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -1158,9 +1048,6 @@ window.__ModuleLoader__.load({
         },
         fileOk: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-success-primary)', flexShrink: 0 },
         fileMiss: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-label-quaternary)', flexShrink: 0 },
-        presetMetaRow: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
-        presetDescInline: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.5 },
-        presetSize: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
 
         // ── 契约页的大卡片 ────────────────────────────────────────────────
         bigCard: {
@@ -1197,14 +1084,6 @@ window.__ModuleLoader__.load({
           padding: '11px 16px',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
           background: 'var(--dsw-alias-bg-layer-2)',
-        },
-        presetMetaRow: {
-          display: 'flex', alignItems: 'center', gap: 10,
-          padding: '0 16px 11px',
-        },
-        presetKb: {
-          fontFamily: mono, fontSize: 12.5,
-          color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
         },
 
         // ── 预设列表 ──────────────────────────────────────────────────────
@@ -1297,203 +1176,81 @@ window.__ModuleLoader__.load({
         pActions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
 
         // ── 工作原理：分层讲解 ────────────────────────────────────────────
-        howLeadAccent: {
-          fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)',
-          paddingLeft: 12, borderLeft: '3px solid var(--sashimi-blue)',
-        },
-        howLead: { fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
-        howBlockTitle: { fontSize: 14.5, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', marginBottom: 7 },
 
-        // ── 嵌套结构图 ────────────────────────────────────────────────────
-        nestBox: { display: 'flex', flexDirection: 'column', gap: 0 },
-        nestOuter: {
-          border: '1px solid var(--dsw-alias-border-l2)', borderLeft: '3px solid var(--dsw-alias-border-l4)',
-          borderRadius: 10,
-          background: 'var(--dsw-alias-bg-base)', padding: '13px 15px',
-          display: 'flex', flexDirection: 'column', gap: 9,
-        },
-        nestOuterHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-        nestOuterTail: {
-          display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-          paddingTop: 8, borderTop: '1px dashed var(--dsw-alias-border-l2)',
-        },
-        nestMine: {
-          border: '1px solid var(--sashimi-blue)', borderLeft: '3px solid var(--sashimi-blue)',
-          borderRadius: 8,
-          background: 'var(--sashimi-blue-bg)', padding: '10px 13px',
-          display: 'flex', flexDirection: 'column', gap: 6,
-        },
-        nestMineHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-        nestUser: {
-          border: '1px solid var(--dsw-alias-border-l3)', borderLeft: '3px solid var(--dsw-alias-label-tertiary)',
-          borderRadius: 8,
-          background: 'var(--dsw-alias-bg-layer-2)', padding: '10px 13px',
-          display: 'flex', flexDirection: 'column', gap: 6,
-        },
-        nestUserHead: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-        nestLabel: { fontSize: 12.5, fontWeight: 620, color: 'var(--dsw-alias-label-secondary)' },
-        nestLabelMine: { fontSize: 12.5, fontWeight: 660, color: 'var(--dsw-alias-label-primary)' },
-        nestTag: {
-          fontSize: 11, fontFamily: mono, color: 'var(--sashimi-blue)',
-          background: 'var(--sashimi-blue-bg)', padding: '1px 7px', borderRadius: 5,
-        },
-        nestTagDim: {
-          fontSize: 11, fontFamily: mono, color: 'var(--dsw-alias-label-quaternary)',
-          background: 'var(--dsw-alias-bg-layer-2)', padding: '1px 7px', borderRadius: 5,
-        },
-        nestCodeMine: {
-          fontFamily: mono, fontSize: 11.5, lineHeight: 1.6,
-          color: 'var(--dsw-alias-label-secondary)',
-          paddingLeft: 2, wordBreak: 'break-word',
-        },
-        nestCodeUser: {
-          fontFamily: mono, fontSize: 13, lineHeight: 1.6,
-          color: 'var(--dsw-alias-label-primary)', fontWeight: 560,
-          paddingLeft: 2,
-        },
-        nestArrow: {
-          fontSize: 12, color: 'var(--dsw-alias-label-tertiary)',
-          textAlign: 'center', padding: '10px 0 0',
-        },
-
-        wrapStack: { display: 'flex', flexDirection: 'column', gap: 7, marginTop: 14 },
-        wrapLayer: function (tone, idx) {
-          var isMine = tone === 'mine'
-          var isUser = tone === 'user'
+        // ── 预览面板 ──────────────────────────────────────────────────────
+        pvBox: function (on) {
           return {
-            padding: '13px 16px',
-            borderRadius: 9,
-            border: '1px solid ' + (isMine ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
-            background: isMine
-              ? 'var(--sashimi-blue-bg)'
-              : isUser
-                ? 'var(--dsw-alias-bg-layer-2)'
-                : 'transparent',
+            border: '1px solid ' + (on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
+            borderRadius: 11,
+            overflow: 'hidden',
+            background: 'var(--dsw-alias-bg-base)',
+            transition: 'border-color .28s ease',
             animation: 'sashimi-in .3s ease-out both',
-            animationDelay: ((Number(idx) || 0) * 80) + 'ms',
           }
         },
-        wrapLayerHead: { display: 'flex', alignItems: 'center', gap: 9, marginBottom: 5 },
-        wrapLayerTitle: { fontSize: 14, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
-        wrapTag: {
-          fontSize: 11.5, fontWeight: 600, padding: '1px 8px', borderRadius: 10,
-          color: 'var(--sashimi-on-blue)', background: 'var(--sashimi-blue)',
-        },
-        wrapTagDim: {
-          fontSize: 11.5, fontWeight: 500, padding: '1px 8px', borderRadius: 10,
-          color: 'var(--dsw-alias-label-tertiary)', background: 'var(--dsw-alias-bg-layer-3)',
-        },
-        wrapLayerD: { fontSize: 12.5, lineHeight: 1.68, color: 'var(--dsw-alias-label-secondary)' },
-        wrapNote: {
-          fontSize: 12, lineHeight: 1.6, color: 'var(--dsw-alias-label-tertiary)',
-          marginTop: 11, paddingLeft: 2,
-        },
-
-        ownsGrid: { display: 'flex', flexDirection: 'column', gap: 1, marginTop: 12 },
-        ownsRow: {
-          display: 'flex', gap: 12, padding: '11px 0',
-          borderTop: '1px solid var(--dsw-alias-border-l1)',
-        },
-        ownsNum: {
-          width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 11.5, fontWeight: 700,
-          color: 'var(--sashimi-blue)', background: 'var(--sashimi-blue-bg)',
-          border: '1px solid var(--sashimi-blue)',
-        },
-        ownsBody: { flex: 1, minWidth: 0 },
-        ownsTitle: { fontSize: 13.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
-        ownsD: { fontSize: 12.5, lineHeight: 1.65, color: 'var(--dsw-alias-label-tertiary)' },
-        howWarn: {
-          marginTop: 12, padding: '10px 13px', borderRadius: 8,
-          fontSize: 12.5, lineHeight: 1.62,
-          color: 'var(--dsw-alias-state-warn-primary)',
-          background: 'var(--dsw-alias-state-warn-tertiary)',
-        },
-
-        cmpTable: {
-          marginTop: 12, border: '1px solid var(--dsw-alias-border-l2)',
-          borderRadius: 9, overflow: 'hidden',
-        },
-        cmpHeadRow: {
-          display: 'grid', gridTemplateColumns: '150px 1fr 1fr', gap: 0,
+        pvBar: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '0 14px', height: 38,
           background: 'var(--dsw-alias-bg-layer-2)',
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
-        cmpHeadCell: {
-          padding: '9px 13px', fontSize: 12, fontWeight: 620,
-          color: 'var(--dsw-alias-label-tertiary)', letterSpacing: '.02em',
+        pvDots: { display: 'inline-flex', gap: 6 },
+        pvDot: function (c) {
+          return { width: 9, height: 9, borderRadius: '50%', background: c, display: 'inline-block' }
         },
-        cmpHeadCellOn: {
-          padding: '9px 13px', fontSize: 12, fontWeight: 660,
-          color: 'var(--sashimi-blue)', letterSpacing: '.02em',
-        },
-        cmpRow: {
-          display: 'grid', gridTemplateColumns: '150px 1fr 1fr',
-          borderTop: '1px solid var(--dsw-alias-border-l1)',
-        },
-        cmpRowSame: {
-          display: 'grid', gridTemplateColumns: '150px 1fr',
-          borderTop: '1px solid var(--dsw-alias-border-l1)',
-        },
-        cmpKey: {
-          padding: '10px 13px', fontSize: 12.5, fontWeight: 560,
-          color: 'var(--dsw-alias-label-secondary)',
-        },
-        cmpCell: {
-          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
-          color: 'var(--dsw-alias-label-tertiary)',
-          borderLeft: '1px solid var(--dsw-alias-border-l1)',
-        },
-        cmpCellOn: {
-          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
-          color: 'var(--dsw-alias-label-primary)',
-          borderLeft: '1px solid var(--dsw-alias-border-l1)',
-          background: 'var(--sashimi-blue-bg)',
-        },
-        cmpSameCell: {
-          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
-          color: 'var(--dsw-alias-label-tertiary)',
-          borderLeft: '1px solid var(--dsw-alias-border-l1)',
-        },
-
-        center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 15 },
-        snapRow: {
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '10px 0',
-          borderTop: '1px solid var(--dsw-alias-border-l1)',
-          fontSize: 14,
-        },
-        snapName: { fontFamily: mono, fontSize: 13.5, color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
-        snapSub: { display: 'block', fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 2, wordBreak: 'break-all' },
-        snapMeta: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
-        snapGrip: {
-          cursor: 'grab',
-          color: 'var(--dsw-alias-label-quaternary)',
-          fontSize: 14,
-          letterSpacing: -1,
-          userSelect: 'none',
-          flexShrink: 0,
-        },
-
-        // ── 预设页 ────────────────────────────────────────────────────────
-        presetRow: function (on) {
+        pvTitle: { fontFamily: mono, fontSize: 12, color: 'var(--dsw-alias-label-tertiary)' },
+        pvCount: function (on) {
           return {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '11px 12px',
-            borderRadius: 9,
-            border: '1px solid ' + (on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
-            background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
-            transition: 'border-color .16s ease, background .16s ease',
+            fontSize: 11.5, fontWeight: 600, lineHeight: 1,
+            display: 'inline-flex', alignItems: 'center', height: 20,
+            padding: '0 9px', borderRadius: 10,
+            color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-quaternary)',
+            background: on ? 'var(--sashimi-blue-bg)' : 'var(--dsw-alias-bg-layer-3)',
+            transition: 'color .28s ease, background .28s ease',
           }
         },
-        presetName: { fontSize: 14.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        pvBody: {
+          display: 'flex', flexDirection: 'column', gap: 10,
+          padding: '16px 16px 18px',
+        },
+        pvMine: function (on) {
+          return {
+            display: 'flex', flexDirection: 'column', gap: 5,
+            padding: '10px 12px', borderRadius: 8,
+            borderLeft: '3px solid ' + (on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l3)'),
+            background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
+            opacity: on ? 1 : 0.34,
+            maxHeight: on ? 96 : 0,
+            overflow: 'hidden',
+            paddingTop: on ? 10 : 0, paddingBottom: on ? 10 : 0,
+            transition: 'all .32s cubic-bezier(.4,0,.2,1)',
+          }
+        },
+        pvMineLabel: { fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)' },
+        pvMineText: { fontFamily: mono, fontSize: 12, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-word' },
+        pvUser: {
+          display: 'flex', flexDirection: 'column', gap: 5,
+          padding: '10px 12px', borderRadius: 8,
+          borderLeft: '3px solid var(--dsw-alias-label-tertiary)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+        },
+        pvUserName: { fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)' },
+        pvUserText: { fontSize: 14, fontWeight: 560, color: 'var(--dsw-alias-label-primary)' },
+        pvFoot: {
+          padding: '10px 16px', borderTop: '1px solid var(--dsw-alias-border-l2)',
+          fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)',
+          background: 'var(--dsw-alias-bg-layer-1)',
+        },
+
+        // ── 嵌套结构图 ────────────────────────────────────────────────────
+
+
+
+
+        center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 15 },
+
+        // ── 预设页 ────────────────────────────────────────────────────────
         presetDesc: { fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 4, lineHeight: 1.55 },
-        presetMeta: { fontFamily: mono, fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', marginTop: 5 },
         dim: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
         input: {
           padding: '8px 11px',
@@ -1779,57 +1536,51 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionHow)),
+          h('div', { style: S.cardHead },
+            h('div', { style: S.cardTitle }, L.sectionHow),
+            h(Switch, {
+              S: S,
+              on: tier === 'sashimi',
+              disabled: p.switching,
+              label: tier === 'sashimi' ? L.on : L.off,
+              onChange: function () { p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi') },
+            }),
+          ),
           h(
             'div',
-            { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 26 }) },
+            { style: Object.assign({}, S.cardBody, { paddingTop: 18 }) },
+            h(
+              'div',
+              { style: S.pvBox(tier === 'sashimi') },
+              // 头部
+              h('div', { style: S.pvBar },
+                h('span', { style: S.pvDots },
+                  h('i', { style: S.pvDot('#ff5f57') }),
+                  h('i', { style: S.pvDot('#febc2e') }),
+                  h('i', { style: S.pvDot('#28c840') })),
+                h('span', { style: S.pvTitle }, 'system prompt'),
+                h('span', { style: S.grow }),
+                h('span', { style: S.pvCount(tier === 'sashimi') },
+                  tier === 'sashimi' ? L.pvOn : L.pvOff)),
 
-            // ① 嵌套结构：用「你好」把真实的包裹关系画出来
-            h('div', null,
-              h('div', { style: S.howLeadAccent }, L.howIntro),
-
-              // 最终文本：一层套一层的盒子，缩进体现嵌套
-              h('div', { style: S.nestBox },
-
-                // 最外层：DSH 组装
-                h('div', { style: S.nestOuter },
-                  h('div', { style: S.nestOuterHead },
-                    h('span', { style: S.nestLabel }, L.howLayer3),
-                    h('span', { style: S.nestTagDim }, L.howSrcHarness)),
-
-                  // 里面一层：sashimi 的头
-                  h('div', { style: S.nestMine },
-                    h('div', { style: S.nestMineHead },
-                      h('span', { style: S.nestLabelMine }, L.howLayer2Head),
-                      h('span', { style: S.nestTag }, 'personaPrefix · order 0')),
-                    h('div', { style: S.nestCodeMine }, L.howSamplePersona)),
-
-                  // 再里：用户原文
-                  h('div', { style: S.nestUser },
-                    h('div', { style: S.nestUserHead },
-                      h('span', { style: S.nestLabel }, L.howLayer1),
-                      h('span', { style: S.nestTagDim }, L.howSrcUser)),
-                    h('div', { style: S.nestCodeUser }, L.howSampleUser)),
-
-                  // 再里：sashimi 的尾
-                  h('div', { style: S.nestMine },
-                    h('div', { style: S.nestMineHead },
-                      h('span', { style: S.nestLabelMine }, L.howLayer2Tail),
-                      h('span', { style: S.nestTag }, 'personaSuffix · order 10200')),
-                    h('div', { style: S.nestCodeMine }, L.howSampleSuffix)),
-
-                  // 合回外层：DSH 的尾巴
-                  h('div', { style: S.nestOuterTail },
-                    h('span', { style: S.nestLabel }, L.howLayer3Tail),
-                    h('span', { style: S.nestTagDim }, L.howSrcHarness)),
-                ),
-
-                h('div', { style: S.nestArrow }, L.howToOne),
+              // 内容
+              h('div', { style: S.pvBody },
+                h('div', { style: S.pvMine(tier === 'sashimi') },
+                  h('span', { style: S.pvMineLabel }, 'persona'),
+                  h('span', { style: S.pvMineText },
+                    tier === 'sashimi' ? L.pvPersonaOn : L.pvPersonaOff)),
+                h('div', { style: S.pvUser },
+                  h('span', { style: S.pvUserName }, L.pvYou),
+                  h('span', { style: S.pvUserText }, L.pvSample)),
+                h('div', { style: S.pvMine(tier === 'sashimi') },
+                  h('span', { style: S.pvMineLabel }, 'contract'),
+                  h('span', { style: S.pvMineText },
+                    tier === 'sashimi' ? L.pvContractOn : L.pvContractOff)),
               ),
 
-              h('div', { style: S.wrapNote }, L.howWrapD),
+              // 底部
+              h('div', { style: S.pvFoot }, L.pvFoot),
             ),
-
           ),
         ),
 
