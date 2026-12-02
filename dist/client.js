@@ -581,17 +581,17 @@ window.__ModuleLoader__.load({
           borderRadius: 11,
           border: '1px solid var(--dsw-alias-border-l2)',
         },
-        // 契约页签容器：与页签底边线对齐
+        // 顶部三个页签：三等分铺满整行，底边一条线对齐
         tabs: {
           display: 'flex',
-          gap: 4,
-          marginBottom: 20,
+          gap: 0,
+          marginBottom: 18,
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
         tab: function (on) {
-          // 底部 2px 蓝线 + 主色文字；整块蓝底在暗色下会把字压糊。
-          // 不用 flex:1——文件标签要按内容撑开，而不是把整行铺满。
           return {
+            flex: 1,
+            textAlign: 'center',
             padding: '10px 13px 9px',
             cursor: 'pointer',
             border: 'none',
@@ -605,6 +605,22 @@ window.__ModuleLoader__.load({
             position: 'relative',
             marginBottom: -1,
             borderBottom: '2px solid ' + (on ? BLUE : 'transparent'),
+          }
+        },
+        // 文件切换（persona / contract / anchor）：按内容宽度，不铺满
+        fileTab: function (on) {
+          return {
+            padding: '6px 12px',
+            cursor: 'pointer',
+            border: 'none',
+            borderRadius: 7,
+            background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
+            color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-tertiary)',
+            fontSize: 12.5,
+            fontWeight: on ? 620 : 430,
+            fontFamily: 'inherit',
+            transition: 'color .14s ease, background .14s ease',
+            whiteSpace: 'nowrap',
           }
         },
         tabHover: function (on) {
@@ -754,8 +770,9 @@ window.__ModuleLoader__.load({
         // 编辑器高度自适应视口：占满剩余空间，滚动发生在 textarea 内部
         editor: {
           width: '100%',
-          height: 'calc(100vh - 340px)',
-          minHeight: 380,
+          // 铺满卡片剩余高度，但不把整页顶出视口：
+          // 视口减去头部 / 页签 / 预设列表 / 操作栏的固定开销，下限 300 上限 620
+          height: 'clamp(300px, calc(100vh - 480px), 620px)',
           padding: 16,
           borderRadius: 10,
           border: '1px solid var(--dsw-alias-border-l2)',
@@ -1064,7 +1081,22 @@ window.__ModuleLoader__.load({
 
         // ── 预设列表 ──────────────────────────────────────────────────────
         presetBarWrap: { marginBottom: 14 },
-        presetHead: { display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 9 },
+        presetToggle: {
+          display: 'inline-flex', alignItems: 'center', gap: 7,
+          padding: '3px 8px 3px 4px', margin: '-3px 0 -3px -4px',
+          borderRadius: 7, border: 'none', background: 'transparent',
+          cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
+        },
+        presetChevron: function (open) {
+          return {
+            display: 'inline-block', fontSize: 10,
+            color: 'var(--dsw-alias-label-quaternary)',
+            transform: open ? 'rotate(90deg)' : 'none',
+            transition: 'transform .16s ease',
+          }
+        },
+        presetCurHint: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
+        presetHead: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 9 },
         presetHeadTitle: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
         presetHeadCount: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' },
         presetList: { display: 'flex', flexDirection: 'column', gap: 8 },
@@ -1553,7 +1585,7 @@ window.__ModuleLoader__.load({
         var on = sel === c.rel
         return h(
           'button',
-          { key: c.key, style: S.tab(on), onClick: function () { setSel(c.rel) } },
+          { key: c.key, style: S.fileTab(on), onClick: function () { setSel(c.rel) } },
           h('span', { style: { display: 'block', fontWeight: 640, lineHeight: 1.35 } }, c.label),
           h(
             'span',
@@ -1724,6 +1756,9 @@ window.__ModuleLoader__.load({
       var diffState = useState(null)
       var diff = diffState[0]
       var setDiff = diffState[1]
+      var moState = useState(false)
+      var manageOpen = moState[0]
+      var setManageOpen = moState[1]
 
       var base = draft || (st ? st.config : {})
       var committed = committedOf(st)
@@ -2095,7 +2130,9 @@ window.__ModuleLoader__.load({
                   pr.builtin ? L.presetBuiltin : L.presetCustom),
                 isCur ? h(Badge, { S: S, tone: 'warn' }, L.presetSelected) : null,
               ),
-              pr.description ? h('div', { style: S.pDesc }, pr.description) : null,
+              pr.desc || pr.description
+                ? h('div', { style: S.pDesc }, (pr.desc && (pr.desc[p.lang] || pr.desc.zh)) || pr.description)
+                : null,
             ),
             h('span', { style: S.pKb }, kb(pr.bytes)),
             isCur
@@ -2157,10 +2194,23 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { style: S.presetHead },
-          h('span', { style: S.presetHeadTitle }, L.presetManage),
-          h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
+          h(
+            'button',
+            {
+              style: S.presetToggle(manageOpen),
+              onClick: function () { setManageOpen(!manageOpen) },
+            },
+            h('span', { style: S.presetChevron(manageOpen) }, '▸'),
+            h('span', { style: S.presetHeadTitle }, L.presetManage),
+            h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
+          ),
+          h('span', { style: S.grow }),
+          h('span', { style: S.presetCurHint },
+            L.presetActive + ': ' + ((list.find(function (x) { return x.id === cur }) || {}).name || cur)),
         ),
-        h('div', { style: S.presetList }, rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty)),
+        manageOpen
+          ? h('div', { style: S.presetList }, rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty))
+          : null,
 
         dlg
           ? h('div', { style: S.modalWrap, onClick: function (e) { if (e.target === e.currentTarget) setDlg(null) } },

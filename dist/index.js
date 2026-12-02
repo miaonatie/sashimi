@@ -332,12 +332,18 @@ const BUILTIN_PRESETS = [
     {
         id: 'sashimi',
         name: 'sashimi',
-        description: '完整交付契约：头部身份、主体契约、尾部锚点，注入首尾两端。',
+        desc: {
+            en: 'Full delivery contract: persona, contract body and anchor, injected at both ends.',
+            zh: '完整交付契约：头部身份、主体契约、尾部锚点，注入首尾两端。',
+        },
     },
     {
         id: 'official',
-        name: '官方',
-        description: '不注入任何正文，等同发行版默认的 system prompt。',
+        name: 'Official',
+        desc: {
+            en: 'Nothing injected. Same system prompt as a stock install.',
+            zh: '不注入任何正文，等同发行版默认的 system prompt。',
+        },
     },
 ];
 function builtinFiles(id) {
@@ -373,7 +379,8 @@ function listPresets() {
             id: b.id,
             name: b.name,
             builtin: true,
-            description: b.description,
+            description: b.desc.zh,
+            desc: b.desc,
             bytes,
             parts: partsOf(f),
             mtime: null,
