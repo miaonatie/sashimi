@@ -514,6 +514,8 @@ window.__ModuleLoader__.load({
 
     // ── 样式 ──────────────────────────────────────────────────────────────
     function makeStyles() {
+      // 正文用 DSH 自己的字体变量，跟宿主界面保持一致；等宽用系统栈
+      var ui = 'var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif)'
       var mono = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace'
       // 语义色三件套：底色用 tertiary（随主题翻转），文字用 primary（暗色下提亮）
       var tone = function (name) {
@@ -549,15 +551,15 @@ window.__ModuleLoader__.load({
         flowNum: {
           width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 11, fontWeight: 700, color: '#fff', background: 'var(--sashimi-blue)',
+          fontSize: 12, fontWeight: 700, color: '#fff', background: 'var(--sashimi-blue)',
           marginTop: 1,
         },
         flowBodyBox: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 },
-        flowStepTitle: { fontSize: 14, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
-        flowFiles: { fontFamily: mono, fontSize: 11.5, lineHeight: 1.75, color: 'var(--sashimi-blue)', wordBreak: 'break-word' },
-        flowDesc: { fontSize: 12.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
+        flowStepTitle: { fontSize: 15, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
+        flowFiles: { fontFamily: mono, fontSize: 12.5, lineHeight: 1.75, color: 'var(--sashimi-blue)', wordBreak: 'break-word' },
+        flowDesc: { fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
         flowWhy: {
-          fontSize: 11.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-tertiary)',
+          fontSize: 12.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-tertiary)',
           borderTop: '1px dashed var(--dsw-alias-border-l2)',
           paddingTop: 10, marginTop: 4,
         },
@@ -574,9 +576,9 @@ window.__ModuleLoader__.load({
           padding: '36px 48px 80px',
           color: 'var(--dsw-alias-label-primary)',
           background: 'var(--dsw-alias-bg-base)',
-          fontSize: 14,
+          fontSize: 15,
           lineHeight: 1.65,
-          fontFamily: 'inherit',
+          fontFamily: ui,
           boxSizing: 'border-box',
         },
         // 内容区固定最小高度，切页签时页面不伸缩
@@ -591,7 +593,7 @@ window.__ModuleLoader__.load({
           marginBottom: 28,
         },
         title: { fontSize: 24, fontWeight: 680, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.2 },
-        tagline: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 6 },
+        tagline: { fontSize: 14, color: 'var(--dsw-alias-label-tertiary)', marginTop: 6 },
         topRight: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 },
 
         langBox: {
@@ -606,8 +608,8 @@ window.__ModuleLoader__.load({
             padding: '6px 12px',
             border: 'none',
             cursor: 'pointer',
-            fontSize: 12.5,
-            fontFamily: 'inherit',
+            fontSize: 13.5,
+            fontFamily: ui,
             fontWeight: on ? 640 : 420,
             background: on ? BLUE : 'transparent',
             color: on ? ON_BLUE : 'var(--dsw-alias-label-tertiary)',
@@ -641,9 +643,9 @@ window.__ModuleLoader__.load({
             borderRadius: '8px 8px 0 0',
             background: 'transparent',
             color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
-            fontSize: 13.5,
+            fontSize: 14.5,
             fontWeight: on ? 650 : 430,
-            fontFamily: 'inherit',
+            fontFamily: ui,
             transition: 'color .16s ease, background .16s ease',
             position: 'relative',
             marginBottom: -1,
@@ -659,9 +661,9 @@ window.__ModuleLoader__.load({
             borderRadius: 7,
             background: on ? 'var(--sashimi-blue-bg)' : 'transparent',
             color: on ? 'var(--sashimi-blue)' : 'var(--dsw-alias-label-tertiary)',
-            fontSize: 12.5,
+            fontSize: 13.5,
             fontWeight: on ? 620 : 430,
-            fontFamily: 'inherit',
+            fontFamily: ui,
             transition: 'color .14s ease, background .14s ease',
             whiteSpace: 'nowrap',
           }
@@ -691,7 +693,7 @@ window.__ModuleLoader__.load({
           background: 'var(--dsw-alias-bg-layer-2)',
         },
         cardTitle: {
-          fontSize: 11.5,
+          fontSize: 12.5,
           fontWeight: 680,
           letterSpacing: '.07em',
           textTransform: 'uppercase',
@@ -699,10 +701,10 @@ window.__ModuleLoader__.load({
         },
         cardBody: { padding: '24px' },
 
-        kv: { display: 'grid', gridTemplateColumns: 'minmax(140px,auto) 1fr', gap: '14px 26px', fontSize: 13.5, lineHeight: 1.6 },
+        kv: { display: 'grid', gridTemplateColumns: 'minmax(140px,auto) 1fr', gap: '14px 26px', fontSize: 14.5, lineHeight: 1.6 },
         k: { color: 'var(--dsw-alias-label-tertiary)' },
         v: { color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
-        mono: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
+        mono: { fontFamily: mono, fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
 
         // 选中态：蓝色描边 + 左侧色条 + 极淡蓝底，不做整块填充
         tierCard: function (on, dc) {
@@ -734,14 +736,14 @@ window.__ModuleLoader__.load({
           }
         },
         tierName: {
-          fontSize: 14.5,
+          fontSize: 15.5,
           fontWeight: 640,
           color: 'var(--dsw-alias-label-primary)',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
         },
-        tierHint: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3 },
+        tierHint: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3 },
 
         badge: function (toneName) {
           var t = tone(toneName)
@@ -751,7 +753,7 @@ window.__ModuleLoader__.load({
             gap: 5,
             padding: '2px 9px',
             borderRadius: 999,
-            fontSize: 11.5,
+            fontSize: 12.5,
             fontWeight: 580,
             background: t.bg,
             color: t.fg,
@@ -779,8 +781,8 @@ window.__ModuleLoader__.load({
             padding: '7px 15px',
             borderRadius: 8,
             cursor: 'pointer',
-            fontSize: 13,
-            fontFamily: 'inherit',
+            fontSize: 14,
+            fontFamily: ui,
             fontWeight: 580,
             whiteSpace: 'nowrap',
             transition: 'filter .12s ease, background .12s ease, border-color .12s ease',
@@ -821,7 +823,7 @@ window.__ModuleLoader__.load({
           background: 'transparent',
           color: 'var(--dsw-alias-label-primary)',
           fontFamily: mono,
-          fontSize: 13,
+          fontSize: 14,
           lineHeight: 1.85,
           resize: 'vertical',
           boxSizing: 'border-box',
@@ -840,7 +842,7 @@ window.__ModuleLoader__.load({
           padding: '15px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
-        fieldLabel: { fontSize: 13.5, fontWeight: 580, color: 'var(--dsw-alias-label-primary)' },
+        fieldLabel: { fontSize: 14.5, fontWeight: 580, color: 'var(--dsw-alias-label-primary)' },
         /** 预设页的小号多行编辑框：按 rows 定高，内部滚动，不抢整页高度。 */
         codeBox: function (rows) {
           return {
@@ -853,14 +855,14 @@ window.__ModuleLoader__.load({
             background: 'var(--dsw-alias-bg-layer-1)',
             color: 'var(--dsw-alias-label-primary)',
             fontFamily: mono,
-            fontSize: 12,
+            fontSize: 13,
             lineHeight: 1.62,
             resize: 'vertical',
             outline: 'none',
             transition: 'border-color .16s ease',
           }
         },
-        fieldHint: { fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, maxWidth: 520 },
+        fieldHint: { fontSize: 13, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, maxWidth: 520 },
         ctrl: { display: 'flex', flexDirection: 'column', gap: 7, alignItems: 'flex-end' },
 
         input: {
@@ -869,7 +871,7 @@ window.__ModuleLoader__.load({
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-base)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13,
+          fontSize: 14,
           fontFamily: mono,
           width: 170,
           boxSizing: 'border-box',
@@ -881,7 +883,7 @@ window.__ModuleLoader__.load({
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-base)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13,
+          fontSize: 14,
           fontFamily: mono,
           width: 250,
           boxSizing: 'border-box',
@@ -903,8 +905,8 @@ window.__ModuleLoader__.load({
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-base)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13,
-          fontFamily: 'inherit',
+          fontSize: 14,
+          fontFamily: ui,
           lineHeight: 1.65,
           resize: 'vertical',
           boxSizing: 'border-box',
@@ -945,7 +947,7 @@ window.__ModuleLoader__.load({
         swWrap: { display: 'inline-flex', alignItems: 'center', gap: 9 },
         swLabel: function (on) {
           return {
-            fontSize: 12.5,
+            fontSize: 13.5,
             fontWeight: 600,
             color: on ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
             whiteSpace: 'nowrap',
@@ -960,7 +962,7 @@ window.__ModuleLoader__.load({
             alignItems: 'flex-start',
             padding: '10px 14px',
             borderRadius: 9,
-            fontSize: 13,
+            fontSize: 14,
             lineHeight: 1.6,
             background: t.bg,
             color: t.fg,
@@ -987,13 +989,13 @@ window.__ModuleLoader__.load({
           }
         },
 
-        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.55, minWidth: 0 },
+        presetDesc: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.55, minWidth: 0 },
         select: {
           padding: '6px 26px 6px 10px', borderRadius: 8,
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-layer-1)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', outline: 'none', appearance: 'none',
+          fontSize: 14, fontFamily: ui, cursor: 'pointer', outline: 'none', appearance: 'none',
           backgroundImage: 'linear-gradient(45deg,transparent 50%,var(--dsw-alias-label-tertiary) 50%),linear-gradient(135deg,var(--dsw-alias-label-tertiary) 50%,transparent 50%)',
           backgroundPosition: 'calc(100% - 14px) 50%,calc(100% - 9px) 50%',
           backgroundSize: '5px 5px,5px 5px', backgroundRepeat: 'no-repeat',
@@ -1006,12 +1008,12 @@ window.__ModuleLoader__.load({
             border: '1px solid var(--dsw-alias-border-l2)',
             background: 'var(--dsw-alias-bg-layer-1)',
             color: 'var(--dsw-alias-label-primary)',
-            fontFamily: mono, fontSize: 12, lineHeight: 1.62,
+            fontFamily: mono, fontSize: 13, lineHeight: 1.62,
             resize: 'vertical', outline: 'none',
           }
         },
         lockHint: {
-          fontSize: 12, color: 'var(--dsw-alias-label-tertiary)',
+          fontSize: 13, color: 'var(--dsw-alias-label-tertiary)',
           padding: '7px 10px', borderRadius: 7, background: 'var(--dsw-alias-bg-layer-2)',
           marginBottom: 8, lineHeight: 1.55,
         },
@@ -1025,41 +1027,41 @@ window.__ModuleLoader__.load({
           padding: 18, borderRadius: 12, border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-elevated)', boxShadow: '0 18px 48px rgba(0,0,0,.32)',
         },
-        modalTitle: { fontSize: 14, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        modalTitle: { fontSize: 15, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
         diffBox: {
           marginTop: 12, border: '1px solid var(--dsw-alias-border-l2)', borderRadius: 9,
           padding: '12px 14px', background: 'var(--dsw-alias-bg-layer-1)',
           maxHeight: 340, overflowY: 'auto',
         },
         diffHead: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 },
-        diffTitle: { fontSize: 13, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
+        diffTitle: { fontSize: 14, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
         diffPart: { marginBottom: 12 },
-        diffPartName: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', marginBottom: 5 },
+        diffPartName: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', marginBottom: 5 },
         diffAdd: {
-          fontFamily: mono, fontSize: 11.5, lineHeight: 1.65,
+          fontFamily: mono, fontSize: 12.5, lineHeight: 1.65,
           color: 'var(--dsw-alias-state-success-primary)',
           background: 'var(--dsw-alias-state-success-tertiary)',
           padding: '1px 6px', borderRadius: 4, wordBreak: 'break-all',
         },
         diffDel: {
-          fontFamily: mono, fontSize: 11.5, lineHeight: 1.65,
+          fontFamily: mono, fontSize: 12.5, lineHeight: 1.65,
           color: 'var(--dsw-alias-state-error-primary)',
           background: 'var(--dsw-alias-state-error-tertiary)',
           padding: '1px 6px', borderRadius: 4, wordBreak: 'break-all',
         },
-        dim: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
+        dim: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
 
         // ── 总览页 ────────────────────────────────────────────────────────
         statRow: { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', flexWrap: 'wrap' },
-        statKey: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88 },
-        statVal: { fontSize: 13.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
+        statKey: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', minWidth: 88 },
+        statVal: { fontSize: 14.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)' },
         flow: { display: 'flex', alignItems: 'stretch', gap: 8, flexWrap: 'wrap' },
         flowBox: {
           flex: '1 1 150px', minWidth: 140, padding: '10px 12px', borderRadius: 9,
           border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-1)',
         },
-        flowT: { fontSize: 12.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
-        flowD: { fontSize: 11.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)' },
+        flowT: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
+        flowD: { fontSize: 12.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary)' },
         flowArrow: {
           display: 'flex', alignItems: 'center', color: 'var(--dsw-alias-label-quaternary)',
           fontSize: 15, padding: '0 2px',
@@ -1068,17 +1070,17 @@ window.__ModuleLoader__.load({
           display: 'flex', alignItems: 'center', gap: 14, padding: '11px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
-        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 96, flexShrink: 0 },
+        fileLabel: { fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 96, flexShrink: 0 },
         filePath: {
-          flex: 1, minWidth: 0, fontFamily: mono, fontSize: 11,
+          flex: 1, minWidth: 0, fontFamily: mono, fontSize: 12,
           color: 'var(--dsw-alias-label-tertiary)',
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         },
         fileOk: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-success-primary)', flexShrink: 0 },
         fileMiss: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-label-quaternary)', flexShrink: 0 },
         presetMetaRow: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
-        presetDescInline: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.5 },
-        presetSize: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
+        presetDescInline: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.5 },
+        presetSize: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
 
         // ── 契约页的大卡片 ────────────────────────────────────────────────
         bigCard: {
@@ -1094,7 +1096,7 @@ window.__ModuleLoader__.load({
         },
         fileTabs: { display: 'flex', gap: 2 },
         fileMeta: {
-          fontFamily: mono, fontSize: 11.5,
+          fontFamily: mono, fontSize: 12.5,
           color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
         },
         editorInCard: {
@@ -1106,7 +1108,7 @@ window.__ModuleLoader__.load({
           resize: 'vertical',
           background: 'transparent',
           color: 'var(--dsw-alias-label-primary)',
-          fontFamily: mono, fontSize: 13, lineHeight: 1.8,
+          fontFamily: mono, fontSize: 14, lineHeight: 1.8,
         },
         cardBar: {
           display: 'flex', alignItems: 'center', gap: 8,
@@ -1119,7 +1121,7 @@ window.__ModuleLoader__.load({
           padding: '0 16px 11px',
         },
         presetKb: {
-          fontFamily: mono, fontSize: 11.5,
+          fontFamily: mono, fontSize: 12.5,
           color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
         },
 
@@ -1131,27 +1133,27 @@ window.__ModuleLoader__.load({
           padding: '11px 16px', margin: 0,
           cursor: 'pointer', userSelect: 'none',
           borderRadius: 8, border: 'none', background: 'transparent',
-          fontFamily: 'inherit', color: 'inherit', width: '100%',
+          fontFamily: ui, color: 'inherit', width: '100%',
           textAlign: 'left', boxSizing: 'border-box',
           transition: 'background .14s ease',
         },
         presetChevron: function (open) {
           return {
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: 18, height: 18, flexShrink: 0, fontSize: 13, lineHeight: 1,
+            width: 18, height: 18, flexShrink: 0, fontSize: 14, lineHeight: 1,
             color: 'var(--dsw-alias-label-tertiary)',
             transform: open ? 'rotate(90deg)' : 'none',
             transition: 'transform .18s ease',
           }
         },
-        presetHeadTitle: { fontSize: 14.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetHeadTitle: { fontSize: 15.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
         presetHeadCount: {
-          fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)',
+          fontSize: 13.5, color: 'var(--dsw-alias-label-quaternary)',
           padding: '1px 8px', borderRadius: 20,
           background: 'var(--dsw-alias-bg-layer-3)',
         },
         presetCurHint: {
-          fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)',
+          fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)',
           whiteSpace: 'nowrap', marginLeft: 'auto',
         },
         presetList: {
@@ -1173,15 +1175,15 @@ window.__ModuleLoader__.load({
         },
         pCaret: function (open) {
           return {
-            fontSize: 10, color: 'var(--dsw-alias-label-quaternary)',
+            fontSize: 11, color: 'var(--dsw-alias-label-quaternary)',
             transform: open ? 'rotate(90deg)' : 'none',
             transition: 'transform .16s ease', flexShrink: 0, width: 10,
           }
         },
         pNameRow: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-        pName: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
-        pDesc: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, lineHeight: 1.5 },
-        pKb: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap', flexShrink: 0 },
+        pName: { fontSize: 14.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        pDesc: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, lineHeight: 1.5 },
+        pKb: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap', flexShrink: 0 },
         pBody: {
           padding: '10px 13px 12px 33px',
           display: 'flex', flexDirection: 'column', gap: 10,
@@ -1193,30 +1195,30 @@ window.__ModuleLoader__.load({
           padding: '6px 10px', borderRadius: 7,
           background: 'var(--dsw-alias-bg-layer-2)',
         },
-        pPartLabel: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' },
-        pPartVal: { fontFamily: mono, fontSize: 11.5, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
-        pPartLines: { fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)' },
+        pPartLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)' },
+        pPartVal: { fontFamily: mono, fontSize: 12.5, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+        pPartLines: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)' },
         pMeta: { display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr', gap: '4px 10px', alignItems: 'baseline' },
-        pMetaKey: { fontSize: 11, color: 'var(--dsw-alias-label-quaternary)' },
-        pMetaVal: { fontFamily: mono, fontSize: 11, color: 'var(--dsw-alias-label-tertiary)', wordBreak: 'break-all' },
+        pMetaKey: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' },
+        pMetaVal: { fontFamily: mono, fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', wordBreak: 'break-all' },
         pActions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
 
-        center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
+        center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 15 },
         snapRow: {
           display: 'flex',
           alignItems: 'center',
           gap: 12,
           padding: '10px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
-          fontSize: 13,
+          fontSize: 14,
         },
-        snapName: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
-        snapSub: { display: 'block', fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 2, wordBreak: 'break-all' },
-        snapMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
+        snapName: { fontFamily: mono, fontSize: 13.5, color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
+        snapSub: { display: 'block', fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', marginTop: 2, wordBreak: 'break-all' },
+        snapMeta: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap' },
         snapGrip: {
           cursor: 'grab',
           color: 'var(--dsw-alias-label-quaternary)',
-          fontSize: 13,
+          fontSize: 14,
           letterSpacing: -1,
           userSelect: 'none',
           flexShrink: 0,
@@ -1235,18 +1237,18 @@ window.__ModuleLoader__.load({
             transition: 'border-color .16s ease, background .16s ease',
           }
         },
-        presetName: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
-        presetDesc: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 4, lineHeight: 1.55 },
-        presetMeta: { fontFamily: mono, fontSize: 11, color: 'var(--dsw-alias-label-quaternary)', marginTop: 5 },
-        dim: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
+        presetName: { fontSize: 14.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetDesc: { fontSize: 13.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 4, lineHeight: 1.55 },
+        presetMeta: { fontFamily: mono, fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', marginTop: 5 },
+        dim: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', lineHeight: 1.6 },
         input: {
           padding: '8px 11px',
           borderRadius: 8,
           border: '1px solid var(--dsw-alias-border-l2)',
           background: 'var(--dsw-alias-bg-layer-1)',
           color: 'var(--dsw-alias-label-primary)',
-          fontSize: 13,
-          fontFamily: 'inherit',
+          fontSize: 14,
+          fontFamily: ui,
           outline: 'none',
           transition: 'border-color .16s ease',
         },
@@ -1290,7 +1292,7 @@ window.__ModuleLoader__.load({
           display: 'inline-flex',
           alignItems: 'center',
           gap: 8,
-          fontSize: 11.5,
+          fontSize: 12.5,
           fontFamily: mono,
           marginTop: 6,
           padding: '3px 9px',
@@ -1323,7 +1325,7 @@ window.__ModuleLoader__.load({
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 420,
             color: 'var(--dsw-alias-label-quaternary)',
             lineHeight: 1.4,
@@ -1369,7 +1371,7 @@ window.__ModuleLoader__.load({
           overflowY: 'auto',
           padding: '10px 0',
           fontFamily: mono,
-          fontSize: 12.5,
+          fontSize: 13.5,
           lineHeight: 1.6,
         },
         diffLine: function (kind) {
@@ -1396,7 +1398,7 @@ window.__ModuleLoader__.load({
             gap: 6,
             padding: '3px 10px',
             borderRadius: 999,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: 600,
             background: t.bg,
             color: t.fg,
@@ -1663,7 +1665,7 @@ window.__ModuleLoader__.load({
             {
               style: {
                 display: 'block',
-                fontSize: 11,
+                fontSize: 12,
                 // 蓝底上用同色系半透明文字，而不是继承灰色 —— 灰字压蓝底会糊
                 color: on ? 'inherit' : 'var(--dsw-alias-label-quaternary)',
                 opacity: on ? 0.82 : 1,
@@ -1774,21 +1776,21 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { style: S.diffHead },
-          h('span', { style: { fontWeight: 600, fontSize: 13.5 } }, L['tune.diffTitle']),
+          h('span', { style: { fontWeight: 600, fontSize: 14.5 } }, L['tune.diffTitle']),
           h(
             'span',
-            { style: { fontSize: 12, color: 'var(--dsw-alias-state-success-primary)' } },
+            { style: { fontSize: 13, color: 'var(--dsw-alias-state-success-primary)' } },
             L['tune.diffAdded'].replace('{n}', String(j.added.length)),
           ),
           h(
             'span',
-            { style: { fontSize: 12, color: 'var(--dsw-alias-state-error-primary)' } },
+            { style: { fontSize: 13, color: 'var(--dsw-alias-state-error-primary)' } },
             L['tune.diffRemoved'].replace('{n}', String(j.removed.length)),
           ),
           h('span', { style: S.grow }),
           h(
             'span',
-            { style: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' } },
+            { style: { fontSize: 13, color: 'var(--dsw-alias-label-quaternary)' } },
             L['tune.diffBytes'].replace('{before}', String(j.beforeBytes)).replace('{after}', String(j.afterBytes)),
           ),
         ),
@@ -1801,7 +1803,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.grow }),
           h(
             'span',
-            { style: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', alignSelf: 'center' } },
+            { style: { fontSize: 13, color: 'var(--dsw-alias-label-quaternary)', alignSelf: 'center' } },
             L['tune.applyHint'],
           ),
         ),
@@ -1918,7 +1920,7 @@ window.__ModuleLoader__.load({
             })
           } else if (f.kind === 'text') {
             control = h('input', {
-              style: Object.assign({}, S.input, { width: 240, fontFamily: 'inherit' }, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+              style: Object.assign({}, S.input, { width: 240, fontFamily: ui }, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
               type: 'text',
               value: String(val == null ? '' : val),
               onChange: function (e) { set(f.k, e.target.value) },
@@ -1939,7 +1941,7 @@ window.__ModuleLoader__.load({
               d
                 ? h(
                     'span',
-                    { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)' } },
+                    { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)' } },
                     (lang === 'zh' ? '宿主默认 ' : 'default ') + d +
                       (Number.isFinite(cur) && cur !== d && d > 0
                         ? '  ·  ' + (cur / d).toFixed(cur / d < 10 ? 1 : 0) + '×'
@@ -2053,7 +2055,7 @@ window.__ModuleLoader__.load({
             ? h('span', { style: S.changeCount() }, changeCount + ' ' + (lang === 'zh' ? '项待应用' : 'pending'))
             : h(
                 'span',
-                { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)' } },
+                { style: { fontSize: 13.5, color: 'var(--dsw-alias-label-quaternary)' } },
                 lang === 'zh' ? '没有未应用的改动' : 'No pending changes',
               ),
           changeCount > 0
@@ -2073,7 +2075,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.grow }),
           h(
             'span',
-            { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-quaternary)', maxWidth: 300, lineHeight: 1.5, textAlign: 'right' } },
+            { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)', maxWidth: 300, lineHeight: 1.5, textAlign: 'right' } },
             L.applyHint,
           ),
         ),
@@ -2479,7 +2481,7 @@ window.__ModuleLoader__.load({
                   'div',
                   { style: S.cardBody },
                   h(Notice, { S: S, tone: 'error' }, String(err.message || err)),
-                  h('div', { style: { fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)', marginTop: 12 } }, L.retryHint),
+                  h('div', { style: { fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)', marginTop: 12 } }, L.retryHint),
                   h('div', { style: { marginTop: 14 } }, h(Btn, { S: S, variant: 'primary', onClick: refresh, disabled: busy }, L.retry)),
                 ),
               ),
@@ -2529,7 +2531,7 @@ window.__ModuleLoader__.load({
     function Icon() {
       return h(
         'svg',
-        { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', 'aria-hidden': true },
+        { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', 'aria-hidden': true },
         h('path', {
           d: 'M3 12c3-5 7-7 9-7s6 2 9 7c-3 5-7 7-9 7s-6-2-9-7z',
           stroke: 'currentColor',
