@@ -1811,9 +1811,6 @@ window.__ModuleLoader__.load({
       var diffState = useState(null)
       var diff = diffState[0]
       var setDiff = diffState[1]
-      var moState = useState(false)
-      var manageOpen = moState[0]
-      var setManageOpen = moState[1]
 
       var base = draft || (st ? st.config : {})
       var committed = committedOf(st)
@@ -2090,6 +2087,9 @@ window.__ModuleLoader__.load({
       var diffState = useState(null)
       var diff = diffState[0]
       var setDiff = diffState[1]
+      var moState = useState(false)
+      var manageOpen = moState[0]
+      var setManageOpen = moState[1]
 
       var reload = useCallback(function () {
         call('presets', undefined, L)
