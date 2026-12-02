@@ -292,9 +292,9 @@ function atomicWrite(file, text) {
     fs.renameSync(tmp, file);
 }
 export const CONTRACT_FILES = [
-    { key: 'persona', rel: 'contract/persona.md', label: '头部身份', order: 0 },
-    { key: 'contract', rel: 'contract/contract.md', label: '主体契约', order: 10200 },
-    { key: 'anchor', rel: 'contract/anchor.md', label: '尾部锚点', order: 10200 },
+    { key: 'persona', rel: 'contract/persona.md', label: '头部身份', labelEn: 'Persona', order: 0 },
+    { key: 'contract', rel: 'contract/contract.md', label: '主体契约', labelEn: 'Contract', order: 10200 },
+    { key: 'anchor', rel: 'contract/anchor.md', label: '尾部锚点', labelEn: 'Anchor', order: 10200 },
 ];
 function readContractFile(rel) {
     try {
@@ -362,6 +362,7 @@ function partsOf(files) {
         return {
             key: c.key,
             label: c.label,
+            labelEn: c.labelEn,
             bytes: Buffer.byteLength(text, 'utf8'),
             lines: text ? text.split('\n').length : 0,
         };

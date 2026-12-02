@@ -1683,7 +1683,7 @@ window.__ModuleLoader__.load({
         return h(
           'button',
           { key: c.key, style: S.fileTab(on), onClick: function () { setSel(c.rel) } },
-          h('span', { style: { display: 'block', lineHeight: 1.2 } }, c.label),
+          h('span', { style: { display: 'block', lineHeight: 1.2 } }, (p.lang === 'zh' ? c.label : (c.labelEn || c.label))),
           h(
             'span',
             {
@@ -1692,8 +1692,8 @@ window.__ModuleLoader__.load({
                 fontSize: 11.5,
                 lineHeight: 1.2,
                 letterSpacing: '0.02em',
-                color: on ? 'inherit' : 'var(--dsw-alias-label-quaternary)',
-                opacity: on ? 0.78 : 1,
+                color: on ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-label-quaternary)',
+                opacity: 1,
                 fontFamily: 'ui-monospace, monospace',
               },
             },

@@ -347,13 +347,15 @@ interface ContractFile {
   key: string
   rel: string
   label: string
+  /** 英文标签，前端按当前语言挑。 */
+  labelEn: string
   order: number
 }
 
 export const CONTRACT_FILES: ContractFile[] = [
-  { key: 'persona', rel: 'contract/persona.md', label: '头部身份', order: 0 },
-  { key: 'contract', rel: 'contract/contract.md', label: '主体契约', order: 10200 },
-  { key: 'anchor', rel: 'contract/anchor.md', label: '尾部锚点', order: 10200 },
+  { key: 'persona', rel: 'contract/persona.md', label: '头部身份', labelEn: 'Persona', order: 0 },
+  { key: 'contract', rel: 'contract/contract.md', label: '主体契约', labelEn: 'Contract', order: 10200 },
+  { key: 'anchor', rel: 'contract/anchor.md', label: '尾部锚点', labelEn: 'Anchor', order: 10200 },
 ]
 
 function readContractFile(rel: string): string {
@@ -474,6 +476,7 @@ function partsOf(files: { persona: string; contract: string; anchor: string }): 
     return {
       key: c.key,
       label: c.label,
+      labelEn: c.labelEn,
       bytes: Buffer.byteLength(text, 'utf8'),
       lines: text ? text.split('\n').length : 0,
     }
