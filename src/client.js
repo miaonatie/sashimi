@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
         retry: 'Retry',
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
-        tabs: ['Overview', 'Contract', 'Presets', 'Settings'],
+        tabs: ['Overview', 'Contract', 'Settings'],
         sectionTiers: 'Mode',
         tierOfficial: 'Official',
         on: 'On', off: 'Off',
@@ -144,7 +144,7 @@ window.__ModuleLoader__.load({
         retry: '重试',
         refresh: '刷新',
         refreshing: '刷新中…',
-        tabs: ['总览', '契约正文', '预设', '参数'],
+        tabs: ['总览', '契约正文', '参数'],
         sectionTiers: '模式',
         tierOfficial: '官方',
         on: '开', off: '关',
@@ -1869,245 +1869,6 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // ── 契约预设 ──────────────────────────────────────────────────────────
-    //
-    // 预设 = 一组三件套正文的命名集合。切换预设只改「读哪份文本」，
-    // 不动配置里其它任何东西；要落进配置仍需回参数页应用。
-    function PresetTab(p) {
-      var S = p.S
-      var L = p.L
-      var st = p.st
-
-      var listState = useState([])
-      var list = listState[0]
-      var setList = listState[1]
-      var curState = useState(p.preset || 'sashimi')
-      var cur = curState[0]
-      var setCur = curState[1]
-      var busyState = useState(false)
-      var busy = busyState[0]
-      var setBusy = busyState[1]
-      var msgState = useState(null)
-      var msg = msgState[0]
-      var setMsg = msgState[1]
-      // 新建表单：展开后才显示三个输入
-      var formState = useState(null)
-      var form = formState[0]
-      var setForm = formState[1]
-
-      var reload = useCallback(function () {
-        call('presets', undefined, L)
-          .then(function (j) {
-            setList(j.presets || [])
-            setCur(j.current || 'sashimi')
-          })
-          .catch(function (e) {
-            setMsg({ tone: 'error', text: String(e.message || e) })
-          })
-      }, [p.lang])
-
-      useEffect(function () {
-        reload()
-      }, [reload])
-
-      function select(id) {
-        if (id === cur) return
-        setBusy(true)
-        postJSON('preset', { action: 'select', id: id }, L)
-          .then(function (j) {
-            setCur(j.current)
-            setMsg({ tone: 'info', text: L.presetNeedsApply })
-            if (p.onChanged) p.onChanged()
-          })
-          .catch(function (e) {
-            setMsg({ tone: 'error', text: String(e.message || e) })
-          })
-          .then(function () { setBusy(false) })
-      }
-
-      function remove(id) {
-        setBusy(true)
-        postJSON('preset', { action: 'delete', id: id }, L)
-          .then(function () {
-            setMsg({ tone: 'success', text: L.presetDeleted(id) })
-            reload()
-          })
-          .catch(function (e) {
-            setMsg({ tone: 'error', text: String(e.message || e) })
-          })
-          .then(function () { setBusy(false) })
-      }
-
-      function create() {
-        if (!form) return
-        var id = String(form.id || '').trim().toLowerCase()
-        if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) {
-          setMsg({ tone: 'error', text: L.presetIdHint })
-          return
-        }
-        setBusy(true)
-        postJSON(
-          'preset',
-          {
-            action: 'save',
-            id: id,
-            name: String(form.name || '').trim(),
-            description: String(form.desc || '').trim(),
-            files: {
-              persona: String(form.persona || ''),
-              contract: String(form.contract || ''),
-              anchor: String(form.anchor || ''),
-            },
-          },
-          L,
-        )
-          .then(function (j) {
-            setMsg({ tone: 'success', text: L.presetCreated(j.preset.name) })
-            setForm(null)
-            reload()
-          })
-          .catch(function (e) {
-            setMsg({ tone: 'error', text: String(e.message || e) })
-          })
-          .then(function () { setBusy(false) })
-      }
-
-      // 从当前选中的预设置顶一份草稿，省去从空白开始写
-      function startFromCurrent() {
-        call('preset?id=' + encodeURIComponent(cur), undefined, L)
-          .then(function (j) {
-            var f = j.preset.files || {}
-            setForm({
-              id: cur === 'official' ? 'my-contract' : cur + '-copy',
-              name: '',
-              desc: '',
-              persona: f.persona || '',
-              contract: f.contract || '',
-              anchor: f.anchor || '',
-            })
-          })
-          .catch(function (e) {
-            setMsg({ tone: 'error', text: String(e.message || e) })
-          })
-      }
-
-      function field(label, key, rows, hint) {
-        return h(
-          'div',
-          { key: key, style: { display: 'flex', flexDirection: 'column', gap: 5 } },
-          h('div', { style: S.fieldLabel }, label, hint ? h('span', { style: { opacity: .7, fontWeight: 400 } }, '  ' + hint) : null),
-          h('textarea', {
-            style: S.codeBox(rows || 6),
-            value: form[key] || '',
-            onChange: function (e) {
-              var v = e.target.value
-              setForm(function (prev) { return Object.assign({}, prev, { [key]: v }) })
-            },
-          }),
-        )
-      }
-
-      var rows = list.map(function (pr) {
-        var on = pr.id === cur
-        return h(
-          'div',
-          { key: pr.id, style: S.presetRow(on) },
-          h(
-            'div',
-            { style: { flex: 1, minWidth: 0 } },
-            h(
-              'div',
-              { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-              h('span', { style: S.presetName }, pr.name),
-              h(Badge, { S: S, tone: pr.builtin ? 'info' : 'success' }, pr.builtin ? L.presetBuiltin : L.presetCustom),
-              on ? h(Badge, { S: S, tone: 'business' }, L.presetSelected) : null,
-            ),
-            pr.description
-              ? h('div', { style: S.presetDesc }, pr.description)
-              : null,
-            h('div', { style: S.presetMeta }, pr.id + ' · ' + Math.round(pr.bytes / 1024) + ' KB'),
-          ),
-          h('span', { style: { display: 'flex', gap: 6, flexShrink: 0 } },
-            on
-              ? null
-              : h(Btn, { S: S, variant: 'primary', onClick: function () { select(pr.id) }, disabled: busy }, L.presetSelect),
-            pr.builtin
-              ? null
-              : h(Btn, { S: S, onClick: function () { remove(pr.id) }, disabled: busy || on, title: on ? L.presetDeleteBlocked : '' }, L.presetDelete),
-          ),
-        )
-      })
-
-      return h(
-        'div',
-        { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
-        h(
-          'div',
-          { style: S.card },
-          h(
-            'div',
-            { style: S.cardHead },
-            h('div', { style: S.cardTitle }, L.presetCurrent + '：' + ((list.find(function (x) { return x.id === cur }) || {}).name || cur)),
-            h(Btn, { S: S, onClick: startFromCurrent, disabled: busy }, L.presetNew),
-          ),
-          h(
-            'div',
-            { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 8 }) },
-            rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty),
-            h('div', { style: Object.assign({}, S.dim, { marginTop: 4 }) }, L.presetBuiltinHint),
-          ),
-        ),
-        form
-          ? h(
-              'div',
-              { style: S.card },
-              h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.presetSaveAs)),
-              h(
-                'div',
-                { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 12 }) },
-                h('div', { style: { display: 'flex', gap: 10, flexWrap: 'wrap' } },
-                  h('input', {
-                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
-                    placeholder: L.presetIdHint,
-                    value: form.id || '',
-                    onChange: function (e) {
-                      var v = e.target.value
-                      setForm(function (prev) { return Object.assign({}, prev, { id: v }) })
-                    },
-                  }),
-                  h('input', {
-                    style: Object.assign({}, S.input, { flex: 1, minWidth: 160 }),
-                    placeholder: L.presetNameHint,
-                    value: form.name || '',
-                    onChange: function (e) {
-                      var v = e.target.value
-                      setForm(function (prev) { return Object.assign({}, prev, { name: v }) })
-                    },
-                  }),
-                ),
-                h('input', {
-                  style: S.input,
-                  placeholder: L.presetDescHint,
-                  value: form.desc || '',
-                  onChange: function (e) {
-                    var v = e.target.value
-                    setForm(function (prev) { return Object.assign({}, prev, { desc: v }) })
-                  },
-                }),
-                field('persona.md  头部身份', 'persona', 5),
-                field('contract.md  主体契约', 'contract', 10),
-                field('anchor.md  尾部锚点', 'anchor', 5),
-                h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } },
-                  h(Btn, { S: S, onClick: function () { setForm(null) }, disabled: busy }, '取消'),
-                  h(Btn, { S: S, variant: 'primary', onClick: create, disabled: busy }, L.presetSaveAs),
-                ),
-              ),
-            )
-          : null,
-        msg ? h(Notice, { S: S, tone: msg.tone }, msg.text) : null,
-      )
-    }
-
     // ── 预设条 ────────────────────────────────────────────────────────────
     //
     // 契约页顶部：选预设 + 该预设的常用操作。
@@ -2441,7 +2202,6 @@ window.__ModuleLoader__.load({
       var body = null
       if (tab === 0) body = h(Overview, { st: st, S: S, L: L, lang: lang, tier: tier, preset: presetId, presetName: presetName, onSwitch: doSwitch, switching: acting, onGoto: setTab })
       else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onSaved: refresh, onPresetChanged: refresh })
-      else if (tab === 2) body = h(PresetTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onChanged: refresh })
       else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
 
       return h(
