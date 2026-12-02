@@ -691,6 +691,7 @@ function readState(cfg: ConfigShape) {
         key: f.key,
         rel: f.rel,
         label: f.label,
+        labelEn: f.labelEn,
         order: f.order,
         bytes: Buffer.byteLength(body, 'utf8'),
         lines: body.split('\n').length,
