@@ -1536,16 +1536,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { style: S.card },
-          h('div', { style: S.cardHead },
-            h('div', { style: S.cardTitle }, L.sectionHow),
-            h(Switch, {
-              S: S,
-              on: tier === 'sashimi',
-              disabled: p.switching,
-              label: tier === 'sashimi' ? L.on : L.off,
-              onChange: function () { p.onSwitch(tier === 'sashimi' ? 'official' : 'sashimi') },
-            }),
-          ),
+          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionHow)),
           h(
             'div',
             { style: Object.assign({}, S.cardBody, { paddingTop: 18 }) },
