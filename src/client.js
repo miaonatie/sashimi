@@ -45,6 +45,12 @@ window.__ModuleLoader__.load({
         on: 'On', off: 'Off',
         presetActive: 'Active preset', presetManage: 'Manage',
         sectionHow: 'How it works',
+        flowPresetFiles: 'persona.md · contract.md · anchor.md',
+        flowPresetWhy: 'Why: one contract per use case, swappable without touching config.',
+        flowPatchFiles: 'cordis.patch.yml → managed block',
+        flowPatchWhy: 'Why: your own entries outside the block are left alone.',
+        flowPromptFiles: 'system-prompt · order 0 + 10200',
+        flowPromptWhy: 'Why: head sets identity, tail holds rules closest to the answer.',
         flowPreset: 'Preset', flowPresetD: 'Three text files: persona, contract, anchor.',
         flowPatch: 'Patch', flowPatchD: 'A managed block in cordis.patch.yml.',
         flowPrompt: 'Prompt', flowPromptD: 'Injected at both ends of the system prompt.',
@@ -160,6 +166,12 @@ window.__ModuleLoader__.load({
         flowPreset: '预设', flowPresetD: '三个文本文件：persona、contract、anchor。',
         flowPatch: '配置', flowPatchD: '写入 cordis.patch.yml 的受管区块。',
         flowPrompt: '提示词', flowPromptD: '注入到 system prompt 的首尾两端。',
+        flowPresetFiles: 'persona.md · contract.md · anchor.md',
+        flowPresetWhy: '为什么：一份契约对应一种用法，换用法不用改配置。',
+        flowPatchFiles: 'cordis.patch.yml → 受管区块',
+        flowPatchWhy: '为什么：区块外你自己写的条目一个字都不动。',
+        flowPromptFiles: 'system-prompt · order 0 + 10200',
+        flowPromptWhy: '为什么：头部定身份，尾部放最贴近回答的规则，对抗长会话漂移。',
         flowNote: '关掉开关就移除受管区块，你自己写的条目不受影响。',
         sectionFiles: '文件位置',
         openFolder: '打开',
@@ -481,9 +493,24 @@ window.__ModuleLoader__.load({
       '}',
     ].join('')
 
-    /** 主题变量只注入一次，卸载时由 React 移除 style 元素。 */
+    /**
+     * 动效。只加两处，都是低频出现的元素：
+     *  · 流水线箭头的缓慢平移 —— 表达「数据往右流」
+     *  · 卡片展开时的淡入 —— 切换页签/预设不至于硬切
+     * 尊重 prefers-reduced-motion：系统开了减弱动效就全部关掉。
+     */
+    var MOTION_CSS = [
+      '@keyframes sashimi-flow{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}',
+      '@keyframes sashimi-fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}',
+      '[data-sashimi-fade]{animation:sashimi-fade .18s ease}',
+      '@media (prefers-reduced-motion:reduce){',
+      '  [data-sashimi-flow],[data-sashimi-fade]{animation:none!important}',
+      '}',
+    ].join('\n')
+
+    /** 主题变量与动效只注入一次，卸载时由 React 移除 style 元素。 */
     function ThemeVars() {
-      return h('style', { 'data-sashimi-theme': '1' }, THEME_CSS)
+      return h('style', { 'data-sashimi-theme': '1' }, THEME_CSS + '\n' + MOTION_CSS)
     }
 
     /**
@@ -507,6 +534,52 @@ window.__ModuleLoader__.load({
       // 语义色三件套：底色用 tertiary（随主题翻转），文字用 primary（暗色下提亮）
       var tone = function (name) {
         return {
+
+        // ── 三步流水线 ────────────────────────────────────────────────────
+        flow: { display: 'flex', alignItems: 'stretch', gap: 0, flexWrap: 'wrap' },
+        flowStep: function (n) {
+          var tints = ['var(--sashimi-blue)', 'var(--dsw-alias-state-success-primary)', 'var(--dsw-alias-state-warn-primary)']
+          return {
+            flex: '1 1 200px',
+            minWidth: 180,
+            display: 'flex',
+            gap: 11,
+            padding: '13px 14px',
+            borderRadius: 10,
+            border: '1px solid var(--dsw-alias-border-l2)',
+            background: 'var(--dsw-alias-bg-layer-2)',
+            transition: 'border-color .18s ease, transform .18s ease',
+          }
+        },
+        flowNum: {
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          width: 22, height: 22, flexShrink: 0,
+          borderRadius: '50%',
+          background: 'var(--sashimi-blue)',
+          color: '#fff', fontSize: 11.5, fontWeight: 700,
+          lineHeight: 1,
+        },
+        flowBodyBox: { flex: 1, minWidth: 0 },
+        flowT: { fontSize: 13, fontWeight: 640, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
+        flowFiles: {
+          fontFamily: mono, fontSize: 10.5, lineHeight: 1.6,
+          color: 'var(--dsw-alias-label-quaternary)',
+          marginBottom: 7, wordBreak: 'break-all',
+        },
+        flowD: { fontSize: 12, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary)' },
+        flowWhy: {
+          marginTop: 7, paddingTop: 7,
+          borderTop: '1px dashed var(--dsw-alias-border-l1)',
+          fontSize: 11.5, lineHeight: 1.55,
+          color: 'var(--dsw-alias-label-tertiary)',
+        },
+        flowArrow: {
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          width: 34, flexShrink: 0,
+          color: 'var(--dsw-alias-label-quaternary)', fontSize: 15,
+        },
+        // 箭头缓慢往返：暗示「数据往右流」，不抢注意力
+        flowArrowIn: { display: 'inline-block', animation: 'sashimi-flow 2.4s ease-in-out infinite' },
           bg: 'var(--dsw-alias-state-' + name + '-tertiary)',
           fg: 'var(--dsw-alias-state-' + name + '-primary)',
         }
@@ -572,15 +645,6 @@ window.__ModuleLoader__.load({
           }
         },
 
-        tabs: {
-          display: 'flex',
-          gap: 3,
-          marginBottom: 22,
-          background: 'var(--dsw-alias-bg-layer-1)',
-          padding: 4,
-          borderRadius: 11,
-          border: '1px solid var(--dsw-alias-border-l2)',
-        },
         // 顶部三个页签：三等分铺满整行，底边一条线对齐
         tabs: {
           display: 'flex',
@@ -1023,10 +1087,12 @@ window.__ModuleLoader__.load({
           fontSize: 15, padding: '0 2px',
         },
         fileRow: {
-          display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0',
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '9px 16px',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
+          minWidth: 0,
         },
-        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 76, flexShrink: 0 },
+        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', width: 82, flexShrink: 0 },
         filePath: {
           flex: 1, minWidth: 0, fontFamily: mono, fontSize: 11,
           color: 'var(--dsw-alias-label-tertiary)',
@@ -1045,7 +1111,8 @@ window.__ModuleLoader__.load({
           background: 'var(--dsw-alias-bg-layer-1)',
           overflow: 'hidden',
         },
-        fileRow: {
+        // 契约卡片内的文件切换行（和 Overview 的文件列表不是一回事）
+        cardFileRow: {
           display: 'flex', alignItems: 'center', gap: 10,
           padding: '0 16px', borderTop: '1px solid var(--dsw-alias-border-l1)',
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
@@ -1466,20 +1533,47 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: S.cardBody },
+            // 三步流水线：每步带序号、文件名、作用，箭头有流动动画
             h(
               'div',
               { style: S.flow },
-              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPreset), h('div', { style: S.flowD }, L.flowPresetD)),
-              h('div', { style: S.flowArrow }, '→'),
-              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPatch), h('div', { style: S.flowD }, L.flowPatchD)),
-              h('div', { style: S.flowArrow }, '→'),
-              h('div', { style: S.flowBox }, h('div', { style: S.flowT }, L.flowPrompt), h('div', { style: S.flowD }, L.flowPromptD)),
+              h(
+                'div',
+                { style: S.flowStep(1) },
+                h('span', { style: S.flowNum }, '1'),
+                h('div', { style: S.flowBodyBox },
+                  h('div', { style: S.flowT }, L.flowPreset),
+                  h('div', { style: S.flowFiles }, L.flowPresetFiles),
+                  h('div', { style: S.flowD }, L.flowPresetD),
+                  h('div', { style: S.flowWhy }, L.flowPresetWhy),
+                ),
+              ),
+              h('div', { style: S.flowArrow }, h('span', { style: S.flowArrowIn }, '→')),
+              h(
+                'div',
+                { style: S.flowStep(2) },
+                h('span', { style: S.flowNum }, '2'),
+                h('div', { style: S.flowBodyBox },
+                  h('div', { style: S.flowT }, L.flowPatch),
+                  h('div', { style: S.flowFiles }, L.flowPatchFiles),
+                  h('div', { style: S.flowD }, L.flowPatchD),
+                  h('div', { style: S.flowWhy }, L.flowPatchWhy),
+                ),
+              ),
+              h('div', { style: S.flowArrow }, h('span', { style: S.flowArrowIn }, '→')),
+              h(
+                'div',
+                { style: S.flowStep(3) },
+                h('span', { style: S.flowNum }, '3'),
+                h('div', { style: S.flowBodyBox },
+                  h('div', { style: S.flowT }, L.flowPrompt),
+                  h('div', { style: S.flowFiles }, L.flowPromptFiles),
+                  h('div', { style: S.flowD }, L.flowPromptD),
+                  h('div', { style: S.flowWhy }, L.flowPromptWhy),
+                ),
+              ),
             ),
-            h(
-              'div',
-              { style: Object.assign({}, S.dim, { marginTop: 12 }) },
-              L.flowNote,
-            ),
+            h('div', { style: Object.assign({}, S.dim, { marginTop: 14 }) }, L.flowNote),
           ),
         ),
 
@@ -1495,7 +1589,7 @@ window.__ModuleLoader__.load({
               return h(
                 'div',
                 { key: it.key, style: S.fileRow },
-                h('span', { style: S.fileLabel }, it.label),
+                h('span', { style: S.fileLabel }, (p.lang === 'zh' ? (it.labelZh || it.label) : it.label)),
                 h('span', { style: S.filePath, title: it.path }, it.path),
                 h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
                 h(Btn, { S: S, onClick: function () { reveal(it.key) } }, L.openFolder),
@@ -1620,7 +1714,7 @@ window.__ModuleLoader__.load({
         }),
 
         // ② 文件切换（三件套）+ 当前文件字节数
-        h('div', { style: S.fileRow },
+        h('div', { style: S.cardFileRow },
           h('div', { style: S.fileTabs }, tabs),
           h('span', { style: S.grow }),
           h('span', { style: S.fileMeta },

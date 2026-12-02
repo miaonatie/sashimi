@@ -1107,10 +1107,10 @@ function registerRoutes(scope, cfg, connection) {
         json(res, 200, {
             ok: true,
             items: [
-                { key: 'patch', label: '配置文件', path: patchFile(), dir: path.dirname(patchFile()), exists: fs.existsSync(patchFile()) },
-                { key: 'presets', label: '预设目录', path: presetsDir(), dir: presetsDir(), exists: fs.existsSync(presetsDir()) },
-                { key: 'snapshots', label: '备份目录', path: snapsDir(), dir: snapsDir(), exists: fs.existsSync(snapsDir()) },
-                { key: 'bundle', label: '插件目录', path: PKG, dir: PKG, exists: true },
+                { key: 'patch', label: 'Config file', labelZh: '配置文件', path: patchFile(), dir: path.dirname(patchFile()), exists: fs.existsSync(patchFile()) },
+                { key: 'presets', label: 'Preset folder', labelZh: '预设目录', path: presetsDir(), dir: presetsDir(), exists: fs.existsSync(presetsDir()) },
+                { key: 'snapshots', label: 'Backup folder', labelZh: '备份目录', path: snapsDir(), dir: snapsDir(), exists: fs.existsSync(snapsDir()) },
+                { key: 'bundle', label: 'Plugin folder', labelZh: '插件目录', path: PKG, dir: PKG, exists: true },
             ],
         });
     });
