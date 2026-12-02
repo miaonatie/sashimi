@@ -1099,12 +1099,14 @@ window.__ModuleLoader__.load({
         },
         editorInCard: {
           width: '100%', boxSizing: 'border-box',
-          minHeight: 320, maxHeight: '58vh',
-          padding: '14px 16px',
-          border: 'none', outline: 'none', resize: 'vertical',
+          // 撑到视口底部：扣掉头部 + 页签 + 预设区 + 操作栏的固定开销
+          height: 'clamp(420px, calc(100vh - 460px), 900px)',
+          padding: '20px 24px',
+          border: 'none', outline: 'none',
+          resize: 'vertical',
           background: 'transparent',
           color: 'var(--dsw-alias-label-primary)',
-          fontFamily: mono, fontSize: 12.5, lineHeight: 1.68,
+          fontFamily: mono, fontSize: 13, lineHeight: 1.8,
         },
         cardBar: {
           display: 'flex', alignItems: 'center', gap: 8,
@@ -1122,32 +1124,40 @@ window.__ModuleLoader__.load({
         },
 
         // ── 预设列表 ──────────────────────────────────────────────────────
-        presetBarWrap: { marginBottom: 18 },
-        presetToggle: {
-          display: 'inline-flex', alignItems: 'center', gap: 7,
-          padding: '3px 8px 3px 4px', margin: '-3px 0 -3px -4px',
-          borderRadius: 7, border: 'none', background: 'transparent',
-          cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
-        },
-        presetToggleBtn: {
-          display: 'inline-flex', alignItems: 'center', gap: 7,
-          padding: '3px 8px 3px 4px', margin: '-3px 0 -3px -4px',
-          borderRadius: 7, border: 'none', background: 'transparent',
-          cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
+        presetBarWrap: { marginBottom: 20 },
+        // 整行可点，不是只有箭头：高度 40，内距左右 16，与外层卡片对齐
+        presetHead: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '11px 16px', margin: 0,
+          cursor: 'pointer', userSelect: 'none',
+          borderRadius: 8, border: 'none', background: 'transparent',
+          fontFamily: 'inherit', color: 'inherit', width: '100%',
+          textAlign: 'left', boxSizing: 'border-box',
+          transition: 'background .14s ease',
         },
         presetChevron: function (open) {
           return {
-            display: 'inline-block', fontSize: 10,
-            color: 'var(--dsw-alias-label-quaternary)',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            width: 18, height: 18, flexShrink: 0, fontSize: 13, lineHeight: 1,
+            color: 'var(--dsw-alias-label-tertiary)',
             transform: open ? 'rotate(90deg)' : 'none',
-            transition: 'transform .16s ease',
+            transition: 'transform .18s ease',
           }
         },
-        presetCurHint: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap' },
-        presetHead: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 9 },
-        presetHeadTitle: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
-        presetHeadCount: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' },
-        presetList: { display: 'flex', flexDirection: 'column', gap: 10 },
+        presetHeadTitle: { fontSize: 14.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetHeadCount: {
+          fontSize: 12.5, color: 'var(--dsw-alias-label-quaternary)',
+          padding: '1px 8px', borderRadius: 20,
+          background: 'var(--dsw-alias-bg-layer-3)',
+        },
+        presetCurHint: {
+          fontSize: 12.5, color: 'var(--dsw-alias-label-tertiary)',
+          whiteSpace: 'nowrap', marginLeft: 'auto',
+        },
+        presetList: {
+          display: 'flex', flexDirection: 'column', gap: 10,
+          padding: '4px 16px 16px',
+        },
         pCard: function (isCur) {
           return {
             border: '1px solid ' + (isCur ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
@@ -2252,20 +2262,18 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { style: S.presetBarWrap },
+        // 整行即按钮：点标题、数字、空白处都能折叠，不用瞄准箭头
         h(
-          'div',
-          { style: S.presetHead },
-          h(
-            'button',
-            {
-              style: S.presetToggle,
-              onClick: function () { setManageOpen(!manageOpen) },
-            },
-            h('span', { style: S.presetChevron(manageOpen) }, '▸'),
-            h('span', { style: S.presetHeadTitle }, L.presetManage),
-            h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
-          ),
-          h('span', { style: S.grow }),
+          'button',
+          {
+            type: 'button',
+            style: S.presetHead,
+            'aria-expanded': manageOpen,
+            onClick: function () { setManageOpen(!manageOpen) },
+          },
+          h('span', { style: S.presetChevron(manageOpen) }, '▸'),
+          h('span', { style: S.presetHeadTitle }, L.presetManage),
+          h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
           h('span', { style: S.presetCurHint },
             L.presetActive + ': ' + ((list.find(function (x) { return x.id === cur }) || {}).name || cur)),
         ),
