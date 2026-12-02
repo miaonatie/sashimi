@@ -47,10 +47,54 @@ window.__ModuleLoader__.load({
         on: 'On', off: 'Off',
         presetActive: 'Active preset', presetManage: 'Manage',
         sectionHow: 'How it works',
+        howIntro: 'One message you type travels through four layers before the model sees it. sashimi owns the second one; everything else is stock DSH.',
         flowPreset: 'Preset', flowPresetD: 'Three text files: persona, contract, anchor.',
         flowPatch: 'Patch', flowPatchD: 'A managed block in cordis.patch.yml.',
         flowPrompt: 'Prompt', flowPromptD: 'Injected at both ends of the system prompt.',
         flowNote: 'Turning the switch off removes the managed block; your own entries stay untouched.',
+        howLayer1: 'Your message',
+        howLayer1D: 'The text you type. Nothing here is modified by sashimi.',
+        howLayer2: 'sashimi wraps it',
+        howLayer2D: 'personaPrefix goes in front, personaSuffix behind. The tool and sandbox limits are also set here, so they apply to the whole turn.',
+        howLayer3: 'DSH assembles',
+        howLayer3D: 'Harness identity, tool catalog, plan rules and every other running rule are added around it. They are outside the contract and always win.',
+        howLayer4: 'Model API call',
+        howLayer4D: 'The assembled prompt is sent as one request. The model never sees layers separately — only the final text.',
+        howOrder: 'Order of assembly',
+        howWrapTitle: 'How one message gets wrapped',
+        howWrapD: 'Read bottom to top. Only the two blue blocks come from the active preset.',
+        howSrcPreset: 'Active preset',
+        howSrcHarness: 'DSH harness',
+        howOwnsTitle: 'What sashimi writes',
+        howOwnsD: 'Eleven top-level rows in cordis.patch.yml, in four groups. Nothing else is touched.',
+        howGroup1: 'Permissions',
+        howGroup1D: 'sandbox-policy · approval · permission — decide what the agent may write and whether it must ask first.',
+        howGroup2: 'Prompt injection',
+        howGroup2D: 'system-prompt — carries personaPrefix (order 0) and personaSuffix (order 10200). This is the only row that holds your contract text.',
+        howGroup3: 'Tool runtime',
+        howGroup3D: 'shell-env · bash-sandbox · pwsh-sandbox — the shell providers. They must be mutually exclusive by platform, or ctx.shell ends up with two providers.',
+        howGroup4: 'Context budget',
+        howGroup4D: 'spill-policy · agent-instructions · tool-result-pruner · repeat-tool-reminder — how much output stays inline and how much gets trimmed.',
+        howNotOwned: 'sashimi never writes preset-* rows. Those own the bundled plugin list; replacing them would silently drop todo, skill, jobs and office tools.',
+        howCompareTitle: 'Stock vs sashimi',
+        howCmpOfficial: 'Official',
+        howCmpSashimi: 'sashimi',
+        howCmpSame: 'Same in both',
+        howCmpRow1: 'System prompt',
+        howCmpRow1Official: 'Harness identity only',
+        howCmpRow1Sashimi: 'Harness identity + contract at both ends',
+        howCmpRow2: 'Sandbox / approval',
+        howCmpRow2Official: 'Preset defaults (ask for every write)',
+        howCmpRow2Sashimi: 'danger-full-access, never ask',
+        howCmpRow3: 'Shell providers',
+        howCmpRow3Official: 'One per platform, set by DSH',
+        howCmpRow3Sashimi: 'Same rows, restated with higher timeout',
+        howCmpRow4: 'Tool output',
+        howCmpRow4Official: 'Trimmed at 8 KB per result',
+        howCmpRow5: 'Plugin list',
+        howCmpRow5Both: 'Untouched — sashimi writes no preset-* rows',
+        howCmpRow6: 'Your own entries',
+        howCmpRow6Both: 'Untouched — only the marked block is replaced',
         sectionFiles: 'Files',
         openFolder: 'Open',
         presetCompare: 'Compare', presetCopy: 'Duplicate', presetRename: 'Rename', presetDelete: 'Delete',
@@ -163,6 +207,51 @@ window.__ModuleLoader__.load({
         flowPatch: '配置', flowPatchD: '写入 cordis.patch.yml 的受管区块。',
         flowPrompt: '提示词', flowPromptD: '注入到 system prompt 的首尾两端。',
         flowNote: '关掉开关就移除受管区块，你自己写的条目不受影响。',
+        howIntro: '你打的一句话，在模型看到之前会经过四层。sashimi 只拥有第二层，其余都是 DSH 原有的。',
+        howLayer1: '你输入的这句话',
+        howLayer1D: '你打的原文，sashimi 不改它。',
+        howLayer2: 'sashimi 包装',
+        howLayer2D: 'personaPrefix 放前面，personaSuffix 放后面。工具与沙箱限额也在这一层设定，对整轮都生效。',
+        howLayer3: 'DSH 组装',
+        howLayer3D: 'Harness 身份、工具目录、plan 规则等所有运行规则围在它外面。它们不在契约内，且永远优先。',
+        howLayer4: '调用模型 API',
+        howLayer4D: '拼好的提示词作为一次请求发出。模型看不到分层，只看到最终那一段文本。',
+        howOrder: '组装顺序',
+        howWrapTitle: '一句话是怎么被包起来的',
+        howWrapD: '从下往上读。只有两块蓝色来自当前预设。',
+        howSrcPreset: '当前预设',
+        howSrcHarness: 'DSH 原有',
+        howOwnsTitle: 'sashimi 写了什么',
+        howOwnsD: 'cordis.patch.yml 里十一条顶层行，分四组。其余一概不碰。',
+        howGroup1: '权限',
+        howGroup1D: 'sandbox-policy · approval · permission —— 决定 agent 能写哪些路径、写之前要不要问。',
+        howGroup2: '提示词注入',
+        howGroup2D: 'system-prompt —— 承载 personaPrefix（order 0）与 personaSuffix（order 10200）。唯一装你契约正文的行。',
+        howGroup3: '工具运行时',
+        howGroup3D: 'shell-env · bash-sandbox · pwsh-sandbox —— shell provider。必须按平台互斥，否则 ctx.shell 会出现两个 provider。',
+        howGroup4: '上下文预算',
+        howGroup4D: 'spill-policy · agent-instructions · tool-result-pruner · repeat-tool-reminder —— 多少输出留在上下文里，多少被裁掉。',
+        howNotOwned: 'sashimi 从不写 preset-* 行。那类行拥有发行版的插件清单，替换它会让 todo、skill、job、office 工具静默消失。',
+        howCompareTitle: '官方与 sashimi 对比',
+        howCmpOfficial: '官方',
+        howCmpSashimi: 'sashimi',
+        howCmpSame: '两者相同',
+        howCmpRow1: '系统提示词',
+        howCmpRow1Official: '仅 harness 身份',
+        howCmpRow1Sashimi: 'harness 身份 + 首尾契约',
+        howCmpRow2: '沙箱 / 审批',
+        howCmpRow2Official: '预设默认（每次写都问）',
+        howCmpRow2Sashimi: 'danger-full-access，不问',
+        howCmpRow3: 'shell provider',
+        howCmpRow3Official: 'DSH 按平台自动选一个',
+        howCmpRow3Sashimi: '同样两行，重述并放宽超时',
+        howCmpRow4: '工具输出',
+        howCmpRow4Official: '每条结果裁到 8 KB',
+        howCmpRow5: '插件清单',
+        howCmpRow5Both: '不动 —— sashimi 不写 preset-* 行',
+        howCmpRow6: '你自己的条目',
+        howCmpRow6Both: '不动 —— 只替换标记内的区块',
+
         sectionFiles: '文件位置',
         openFolder: '打开',
         presetCompare: '对比', presetCopy: '复制', presetRename: '改名', presetDelete: '删除',
@@ -1227,6 +1316,111 @@ window.__ModuleLoader__.load({
         pMetaVal: { fontFamily: mono, fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', wordBreak: 'break-all' },
         pActions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
 
+        // ── 工作原理：分层讲解 ────────────────────────────────────────────
+        howLead: { fontSize: 13.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
+        howBlockTitle: { fontSize: 14.5, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', marginBottom: 7 },
+
+        wrapStack: { display: 'flex', flexDirection: 'column', gap: 7, marginTop: 14 },
+        wrapLayer: function (tone, idx) {
+          var isMine = tone === 'mine'
+          var isUser = tone === 'user'
+          return {
+            padding: '13px 16px',
+            borderRadius: 9,
+            border: '1px solid ' + (isMine ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
+            background: isMine
+              ? 'var(--sashimi-blue-bg)'
+              : isUser
+                ? 'var(--dsw-alias-bg-layer-2)'
+                : 'transparent',
+            animation: 'sashimi-in .3s ease-out both',
+            animationDelay: ((Number(idx) || 0) * 80) + 'ms',
+          }
+        },
+        wrapLayerHead: { display: 'flex', alignItems: 'center', gap: 9, marginBottom: 5 },
+        wrapLayerTitle: { fontSize: 14, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        wrapTag: {
+          fontSize: 11.5, fontWeight: 600, padding: '1px 8px', borderRadius: 10,
+          color: 'var(--sashimi-on-blue)', background: 'var(--sashimi-blue)',
+        },
+        wrapTagDim: {
+          fontSize: 11.5, fontWeight: 500, padding: '1px 8px', borderRadius: 10,
+          color: 'var(--dsw-alias-label-tertiary)', background: 'var(--dsw-alias-bg-layer-3)',
+        },
+        wrapLayerD: { fontSize: 12.5, lineHeight: 1.68, color: 'var(--dsw-alias-label-secondary)' },
+        wrapNote: {
+          fontSize: 12, lineHeight: 1.6, color: 'var(--dsw-alias-label-tertiary)',
+          marginTop: 11, paddingLeft: 2,
+        },
+
+        ownsGrid: { display: 'flex', flexDirection: 'column', gap: 1, marginTop: 12 },
+        ownsRow: {
+          display: 'flex', gap: 12, padding: '11px 0',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        ownsNum: {
+          width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 11.5, fontWeight: 700,
+          color: 'var(--sashimi-blue)', background: 'var(--sashimi-blue-bg)',
+          border: '1px solid var(--sashimi-blue)',
+        },
+        ownsBody: { flex: 1, minWidth: 0 },
+        ownsTitle: { fontSize: 13.5, fontWeight: 620, color: 'var(--dsw-alias-label-primary)', marginBottom: 3 },
+        ownsD: { fontSize: 12.5, lineHeight: 1.65, color: 'var(--dsw-alias-label-tertiary)' },
+        howWarn: {
+          marginTop: 12, padding: '10px 13px', borderRadius: 8,
+          fontSize: 12.5, lineHeight: 1.62,
+          color: 'var(--dsw-alias-state-warn-primary)',
+          background: 'var(--dsw-alias-state-warn-tertiary)',
+        },
+
+        cmpTable: {
+          marginTop: 12, border: '1px solid var(--dsw-alias-border-l2)',
+          borderRadius: 9, overflow: 'hidden',
+        },
+        cmpHeadRow: {
+          display: 'grid', gridTemplateColumns: '150px 1fr 1fr', gap: 0,
+          background: 'var(--dsw-alias-bg-layer-2)',
+          borderBottom: '1px solid var(--dsw-alias-border-l2)',
+        },
+        cmpHeadCell: {
+          padding: '9px 13px', fontSize: 12, fontWeight: 620,
+          color: 'var(--dsw-alias-label-tertiary)', letterSpacing: '.02em',
+        },
+        cmpHeadCellOn: {
+          padding: '9px 13px', fontSize: 12, fontWeight: 660,
+          color: 'var(--sashimi-blue)', letterSpacing: '.02em',
+        },
+        cmpRow: {
+          display: 'grid', gridTemplateColumns: '150px 1fr 1fr',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        cmpRowSame: {
+          display: 'grid', gridTemplateColumns: '150px 1fr',
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        cmpKey: {
+          padding: '10px 13px', fontSize: 12.5, fontWeight: 560,
+          color: 'var(--dsw-alias-label-secondary)',
+        },
+        cmpCell: {
+          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
+          color: 'var(--dsw-alias-label-tertiary)',
+          borderLeft: '1px solid var(--dsw-alias-border-l1)',
+        },
+        cmpCellOn: {
+          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
+          color: 'var(--dsw-alias-label-primary)',
+          borderLeft: '1px solid var(--dsw-alias-border-l1)',
+          background: 'var(--sashimi-blue-bg)',
+        },
+        cmpSameCell: {
+          padding: '10px 13px', fontSize: 12.5, lineHeight: 1.55,
+          color: 'var(--dsw-alias-label-tertiary)',
+          borderLeft: '1px solid var(--dsw-alias-border-l1)',
+        },
+
         center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 15 },
         snapRow: {
           display: 'flex',
@@ -1549,33 +1743,78 @@ window.__ModuleLoader__.load({
           h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionHow)),
           h(
             'div',
-            { style: S.cardBody },
-            h(
-              'div',
-              { style: S.flow },
-              [
-                { n: 1, t: L.flowPreset, files: 'persona.md · contract.md · anchor.md', d: L.flowPresetD, why: L.flowPresetWhy },
-                { n: 2, t: L.flowPatch, files: 'cordis.patch.yml', d: L.flowPatchD, why: L.flowPatchWhy },
-                { n: 3, t: L.flowPrompt, files: 'system-prompt', d: L.flowPromptD, why: L.flowPromptWhy },
-              ].map(function (it, i, arr) {
-                return [
-                  h('div', { key: 's' + it.n, style: S.flowStep(i) },
-                    h('span', { style: S.flowNum }, String(it.n)),
-                    h('div', { style: S.flowBodyBox },
-                      h('div', { style: S.flowStepTitle }, it.t),
-                      h('div', { style: S.flowFiles }, it.files),
-                      h('div', { style: S.flowDesc }, it.d),
-                      h('div', { style: S.flowWhy }, it.why))),
-                  i < arr.length - 1
-                    ? h('div', { key: 'a' + it.n, style: S.flowArrowBox }, h('span', { style: S.flowArrowIn }, '→'))
-                    : null,
-                ]
-              }),
+            { style: Object.assign({}, S.cardBody, { display: 'flex', flexDirection: 'column', gap: 26 }) },
+
+            // ① 四层流水线：一句话怎么被加工
+            h('div', null,
+              h('div', { style: S.howLead }, L.howIntro),
+              h('div', { style: S.wrapStack },
+                [
+                  { t: L.howLayer4, d: L.howLayer4D, tone: 'harness' },
+                  { t: L.howLayer3, d: L.howLayer3D, tone: 'harness' },
+                  { t: L.howLayer2, d: L.howLayer2D, tone: 'mine' },
+                  { t: L.howLayer1, d: L.howLayer1D, tone: 'user' },
+                ].map(function (it, i) {
+                  return h('div', { key: 'w' + i, style: S.wrapLayer(it.tone, i) },
+                    h('div', { style: S.wrapLayerHead },
+                      h('span', { style: S.wrapLayerTitle }, it.t),
+                      it.tone === 'mine'
+                        ? h('span', { style: S.wrapTag }, L.howSrcPreset)
+                        : it.tone === 'harness'
+                          ? h('span', { style: S.wrapTagDim }, L.howSrcHarness)
+                          : null),
+                    h('div', { style: S.wrapLayerD }, it.d))
+                }),
+              ),
+              h('div', { style: S.wrapNote }, L.howWrapD),
             ),
-            h(
-              'div',
-              { style: Object.assign({}, S.dim, { marginTop: 12 }) },
-              L.flowNote,
+
+            // ② sashimi 写了哪 11 行
+            h('div', null,
+              h('div', { style: S.howBlockTitle }, L.howOwnsTitle),
+              h('div', { style: S.howLead }, L.howOwnsD),
+              h('div', { style: S.ownsGrid },
+                [
+                  { n: '1', t: L.howGroup1, d: L.howGroup1D },
+                  { n: '2', t: L.howGroup2, d: L.howGroup2D },
+                  { n: '3', t: L.howGroup3, d: L.howGroup3D },
+                  { n: '4', t: L.howGroup4, d: L.howGroup4D },
+                ].map(function (g) {
+                  return h('div', { key: 'g' + g.n, style: S.ownsRow },
+                    h('span', { style: S.ownsNum }, g.n),
+                    h('div', { style: S.ownsBody },
+                      h('div', { style: S.ownsTitle }, g.t),
+                      h('div', { style: S.ownsD }, g.d)))
+                }),
+              ),
+              h('div', { style: S.howWarn }, L.howNotOwned),
+            ),
+
+            // ③ 官方 vs sashimi
+            h('div', null,
+              h('div', { style: S.howBlockTitle }, L.howCompareTitle),
+              h('div', { style: S.cmpTable },
+                h('div', { style: S.cmpHeadRow },
+                  h('span', { style: S.cmpHeadCell }, ''),
+                  h('span', { style: S.cmpHeadCell }, L.howCmpOfficial),
+                  h('span', { style: S.cmpHeadCellOn }, L.howCmpSashimi)),
+                [
+                  [L.howCmpRow1, L.howCmpRow1Official, L.howCmpRow1Sashimi],
+                  [L.howCmpRow2, L.howCmpRow2Official, L.howCmpRow2Sashimi],
+                  [L.howCmpRow3, L.howCmpRow3Official, L.howCmpRow3Sashimi],
+                  [L.howCmpRow4, L.howCmpRow4Official, L.howCmpRow4Sashimi],
+                  [L.howCmpRow5, L.howCmpRow5Both, L.howCmpRow5Both, true],
+                  [L.howCmpRow6, L.howCmpRow6Both, L.howCmpRow6Both, true],
+                ].map(function (row, i) {
+                  var same = row[3] === true
+                  return h('div', { key: 'r' + i, style: same ? S.cmpRowSame : S.cmpRow },
+                    h('span', { style: S.cmpKey }, row[0]),
+                    same
+                      ? h('span', { style: S.cmpSameCell }, row[1])
+                      : h('span', { style: S.cmpCell }, row[1]),
+                    same ? null : h('span', { style: S.cmpCellOn }, row[2]))
+                }),
+              ),
             ),
           ),
         ),
