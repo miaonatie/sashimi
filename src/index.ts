@@ -386,6 +386,10 @@ interface PresetMeta {
   builtin: boolean
   description: string
   bytes: number
+  /** 三件套各自的大小与行数，列表里逐项展示。 */
+  parts: { key: string; label: string; bytes: number; lines: number }[]
+  /** 自定义预设的磁盘修改时间；内置的为 null。 */
+  mtime: string | null
 }
 
 function presetsDir(): string {
@@ -447,6 +451,24 @@ function builtinFiles(id: string): { persona: string; contract: string; anchor: 
   }
 }
 
+/** 把三件套拆成逐项的大小与行数，供列表展示。 */
+function partsOf(files: { persona: string; contract: string; anchor: string }): {
+  key: string
+  label: string
+  bytes: number
+  lines: number
+}[] {
+  return CONTRACT_FILES.map((c) => {
+    const text = String((files as Record<string, string>)[c.key] || '')
+    return {
+      key: c.key,
+      label: c.label,
+      bytes: Buffer.byteLength(text, 'utf8'),
+      lines: text ? text.split('\n').length : 0,
+    }
+  })
+}
+
 function customPresetPath(id: string): string {
   return path.join(presetsDir(), `${id}.json`)
 }
@@ -456,7 +478,15 @@ function listPresets(): PresetMeta[] {
   const out: PresetMeta[] = BUILTIN_PRESETS.map((b) => {
     const f = builtinFiles(b.id)
     const bytes = Buffer.byteLength(f.persona + f.contract + f.anchor, 'utf8')
-    return { id: b.id, name: b.name, builtin: true, description: b.description, bytes }
+    return {
+      id: b.id,
+      name: b.name,
+      builtin: true,
+      description: b.description,
+      bytes,
+      parts: partsOf(f),
+      mtime: null,
+    }
   })
   let names: string[] = []
   try {
@@ -472,12 +502,24 @@ function listPresets(): PresetMeta[] {
         String(p.files?.persona || '') + String(p.files?.contract || '') + String(p.files?.anchor || ''),
         'utf8',
       )
+      let mtime: string | null = null
+      try {
+        mtime = fs.statSync(customPresetPath(id)).mtime.toISOString()
+      } catch {
+        mtime = null
+      }
       out.push({
         id,
         name: String(p.name || id),
         builtin: false,
         description: String(p.description || ''),
         bytes,
+        parts: partsOf({
+          persona: String(p.files?.persona || ''),
+          contract: String(p.files?.contract || ''),
+          anchor: String(p.files?.anchor || ''),
+        }),
+        mtime,
       })
     } catch {
       /* 坏文件跳过，不让一个手改坏的 JSON 拖垮整张列表 */
@@ -530,7 +572,15 @@ function saveCustomPreset(id: string, name: string, description: string, files: 
   }
   atomicWrite(customPresetPath(clean), `${JSON.stringify(payload, null, 2)}\n`)
   const bytes = Buffer.byteLength(payload.files.persona + payload.files.contract + payload.files.anchor, 'utf8')
-  return { id: clean, name: payload.name, builtin: false, description, bytes }
+  return {
+    id: clean,
+    name: payload.name,
+    builtin: false,
+    description,
+    bytes,
+    parts: partsOf(payload.files),
+    mtime: new Date().toISOString(),
+  }
 }
 
 function deleteCustomPreset(id: string): boolean {

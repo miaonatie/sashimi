@@ -349,6 +349,18 @@ function builtinFiles(id) {
         anchor: readContractFile('contract/anchor.md'),
     };
 }
+/** 把三件套拆成逐项的大小与行数，供列表展示。 */
+function partsOf(files) {
+    return CONTRACT_FILES.map((c) => {
+        const text = String(files[c.key] || '');
+        return {
+            key: c.key,
+            label: c.label,
+            bytes: Buffer.byteLength(text, 'utf8'),
+            lines: text ? text.split('\n').length : 0,
+        };
+    });
+}
 function customPresetPath(id) {
     return path.join(presetsDir(), `${id}.json`);
 }
@@ -357,7 +369,15 @@ function listPresets() {
     const out = BUILTIN_PRESETS.map((b) => {
         const f = builtinFiles(b.id);
         const bytes = Buffer.byteLength(f.persona + f.contract + f.anchor, 'utf8');
-        return { id: b.id, name: b.name, builtin: true, description: b.description, bytes };
+        return {
+            id: b.id,
+            name: b.name,
+            builtin: true,
+            description: b.description,
+            bytes,
+            parts: partsOf(f),
+            mtime: null,
+        };
     });
     let names = [];
     try {
@@ -371,12 +391,25 @@ function listPresets() {
         try {
             const p = JSON.parse(fs.readFileSync(customPresetPath(id), 'utf8'));
             const bytes = Buffer.byteLength(String(p.files?.persona || '') + String(p.files?.contract || '') + String(p.files?.anchor || ''), 'utf8');
+            let mtime = null;
+            try {
+                mtime = fs.statSync(customPresetPath(id)).mtime.toISOString();
+            }
+            catch {
+                mtime = null;
+            }
             out.push({
                 id,
                 name: String(p.name || id),
                 builtin: false,
                 description: String(p.description || ''),
                 bytes,
+                parts: partsOf({
+                    persona: String(p.files?.persona || ''),
+                    contract: String(p.files?.contract || ''),
+                    anchor: String(p.files?.anchor || ''),
+                }),
+                mtime,
             });
         }
         catch {
@@ -433,7 +466,15 @@ function saveCustomPreset(id, name, description, files) {
     };
     atomicWrite(customPresetPath(clean), `${JSON.stringify(payload, null, 2)}\n`);
     const bytes = Buffer.byteLength(payload.files.persona + payload.files.contract + payload.files.anchor, 'utf8');
-    return { id: clean, name: payload.name, builtin: false, description, bytes };
+    return {
+        id: clean,
+        name: payload.name,
+        builtin: false,
+        description,
+        bytes,
+        parts: partsOf(payload.files),
+        mtime: new Date().toISOString(),
+    };
 }
 function deleteCustomPreset(id) {
     const clean = safeId(id);

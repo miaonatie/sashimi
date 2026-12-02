@@ -39,6 +39,9 @@ window.__ModuleLoader__.load({
         tabs: ['Overview', 'Contract', 'Settings'],
         sectionTiers: 'Mode',
         tierOfficial: 'Official',
+        presetManage: 'Presets', presetCount: 'total', presetLines: 'lines',
+        presetSelect: 'Use', presetSelected: 'Active', presetUpdated: 'updated',
+        presetCopySuffix: 'copy',
         on: 'On', off: 'Off',
         presetActive: 'Active preset', presetManage: 'Manage',
         sectionHow: 'How it works',
@@ -148,6 +151,9 @@ window.__ModuleLoader__.load({
         tabs: ['总览', '契约正文', '参数'],
         sectionTiers: '模式',
         tierOfficial: '官方',
+        presetManage: '预设管理', presetCount: '个', presetLines: '行',
+        presetSelect: '使用', presetSelected: '生效中', presetUpdated: '更新于',
+        presetCopySuffix: '副本',
         on: '开', off: '关',
         presetActive: '生效预设', presetManage: '管理',
         sectionHow: '工作原理',
@@ -1056,6 +1062,55 @@ window.__ModuleLoader__.load({
           color: 'var(--dsw-alias-label-quaternary)', whiteSpace: 'nowrap',
         },
 
+        // ── 预设列表 ──────────────────────────────────────────────────────
+        presetBarWrap: { marginBottom: 14 },
+        presetHead: { display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 9 },
+        presetHeadTitle: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        presetHeadCount: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' },
+        presetList: { display: 'flex', flexDirection: 'column', gap: 8 },
+        pCard: function (isCur) {
+          return {
+            border: '1px solid ' + (isCur ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
+            borderRadius: 10,
+            background: isCur ? 'var(--sashimi-blue-bg)' : 'var(--dsw-alias-bg-layer-1)',
+            overflow: 'hidden',
+            transition: 'border-color .16s ease, background .16s ease',
+          }
+        },
+        pHead: {
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '11px 13px', cursor: 'pointer', userSelect: 'none',
+        },
+        pCaret: function (open) {
+          return {
+            fontSize: 10, color: 'var(--dsw-alias-label-quaternary)',
+            transform: open ? 'rotate(90deg)' : 'none',
+            transition: 'transform .16s ease', flexShrink: 0, width: 10,
+          }
+        },
+        pNameRow: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+        pName: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
+        pDesc: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)', marginTop: 3, lineHeight: 1.5 },
+        pKb: { fontFamily: mono, fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', whiteSpace: 'nowrap', flexShrink: 0 },
+        pBody: {
+          padding: '10px 13px 12px 33px',
+          display: 'flex', flexDirection: 'column', gap: 10,
+          borderTop: '1px solid var(--dsw-alias-border-l1)',
+        },
+        pParts: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+        pPart: {
+          display: 'flex', alignItems: 'baseline', gap: 7,
+          padding: '6px 10px', borderRadius: 7,
+          background: 'var(--dsw-alias-bg-layer-2)',
+        },
+        pPartLabel: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' },
+        pPartVal: { fontFamily: mono, fontSize: 11.5, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+        pPartLines: { fontFamily: mono, fontSize: 10.5, color: 'var(--dsw-alias-label-quaternary)' },
+        pMeta: { display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr', gap: '4px 10px', alignItems: 'baseline' },
+        pMetaKey: { fontSize: 11, color: 'var(--dsw-alias-label-quaternary)' },
+        pMetaVal: { fontFamily: mono, fontSize: 11, color: 'var(--dsw-alias-label-tertiary)', wordBreak: 'break-all' },
+        pActions: { display: 'flex', gap: 6, flexWrap: 'wrap' },
+
         center: { padding: '70px 20px', textAlign: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 14 },
         snapRow: {
           display: 'flex',
@@ -1936,6 +1991,9 @@ window.__ModuleLoader__.load({
       var curState = useState(p.preset || 'sashimi')
       var cur = curState[0]
       var setCur = curState[1]
+      var openState = useState({})
+      var openMap = openState[0]
+      var setOpenMap = openState[1]
       var dlgState = useState(null)
       var dlg = dlgState[0]
       var setDlg = dlgState[1]
@@ -1954,7 +2012,13 @@ window.__ModuleLoader__.load({
 
       useEffect(function () { reload() }, [reload])
 
-      var meta = list.find(function (x) { return x.id === cur }) || { id: cur, name: cur, builtin: true }
+      function toggle(id) {
+        setOpenMap(function (prev) {
+          var next = Object.assign({}, prev)
+          next[id] = !next[id]
+          return next
+        })
+      }
 
       function act(payload, okFn) {
         p.setBusy(true)
@@ -1982,10 +2046,10 @@ window.__ModuleLoader__.load({
           .then(function () { p.setBusy(false) })
       }
 
-      function askDiff() {
-        var other = cur === 'sashimi' ? 'official' : 'sashimi'
+      function askDiff(id) {
+        var other = id === 'sashimi' ? 'official' : 'sashimi'
         p.setBusy(true)
-        call('preset-diff?a=' + encodeURIComponent(other) + '&b=' + encodeURIComponent(cur), undefined, L)
+        call('preset-diff?a=' + encodeURIComponent(other) + '&b=' + encodeURIComponent(id), undefined, L)
           .then(function (j) { setDiff(j) })
           .catch(function (e) { p.setMsg({ tone: 'error', text: String(e.message || e) }) })
           .then(function () { p.setBusy(false) })
@@ -1998,50 +2062,106 @@ window.__ModuleLoader__.load({
           return
         }
         if (dlg.kind === 'copy') {
-          act({ action: 'duplicate', id: cur, newId: dlg.id, name: dlg.name, description: dlg.desc },
+          act({ action: 'duplicate', id: dlg.from, newId: dlg.id, name: dlg.name, description: dlg.desc },
             function (j) { return L.presetCopied(j.preset.name) })
           return
         }
-        act({ action: 'update-meta', id: cur, name: dlg.name, description: dlg.desc },
+        act({ action: 'update-meta', id: dlg.from, name: dlg.name, description: dlg.desc },
           function () { return L.presetRenamed })
       }
 
+      function kb(n) {
+        return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB'
+      }
+
+      var rows = list.map(function (pr) {
+        var isCur = pr.id === cur
+        var opened = Boolean(openMap[pr.id])
+        return h(
+          'div',
+          { key: pr.id, style: S.pCard(isCur) },
+          h(
+            'div',
+            { style: S.pHead, onClick: function () { toggle(pr.id) }, role: 'button', tabIndex: 0 },
+            h('span', { style: S.pCaret(opened) }, '▸'),
+            h(
+              'div',
+              { style: { flex: 1, minWidth: 0 } },
+              h(
+                'div',
+                { style: S.pNameRow },
+                h('span', { style: S.pName }, pr.name),
+                h(Badge, { S: S, tone: pr.builtin ? 'business' : 'success' },
+                  pr.builtin ? L.presetBuiltin : L.presetCustom),
+                isCur ? h(Badge, { S: S, tone: 'warn' }, L.presetSelected) : null,
+              ),
+              pr.description ? h('div', { style: S.pDesc }, pr.description) : null,
+            ),
+            h('span', { style: S.pKb }, kb(pr.bytes)),
+            isCur
+              ? null
+              : h(Btn, { S: S, variant: 'primary', disabled: p.busy, onClick: function (e) {
+                  if (e && e.stopPropagation) e.stopPropagation()
+                  select(pr.id)
+                } }, L.presetSelect),
+          ),
+          opened
+            ? h(
+                'div',
+                { style: S.pBody },
+                h(
+                  'div',
+                  { style: S.pParts },
+                  pr.parts.map(function (part) {
+                    return h(
+                      'div',
+                      { key: part.key, style: S.pPart },
+                      h('span', { style: S.pPartLabel }, part.label),
+                      h('span', { style: S.pPartVal }, kb(part.bytes)),
+                      h('span', { style: S.pPartLines }, part.lines + ' ' + L.presetLines),
+                    )
+                  }),
+                ),
+                h(
+                  'div',
+                  { style: S.pMeta },
+                  h('span', { style: S.pMetaKey }, 'id'),
+                  h('span', { style: S.pMetaVal }, pr.id),
+                  pr.mtime ? h('span', { style: S.pMetaKey }, L.presetUpdated) : null,
+                  pr.mtime ? h('span', { style: S.pMetaVal }, pr.mtime.replace('T', ' ').slice(0, 16)) : null,
+                ),
+                h(
+                  'div',
+                  { style: S.pActions },
+                  h(Btn, { S: S, disabled: p.busy, onClick: function () { askDiff(pr.id) } }, L.presetCompare),
+                  h(Btn, { S: S, disabled: p.busy, onClick: function () {
+                    setDlg({ kind: 'copy', from: pr.id, id: pr.builtin ? 'my-contract' : pr.id + '-copy',
+                      name: pr.builtin ? '' : pr.name + ' ' + L.presetCopySuffix,
+                      desc: pr.builtin ? '' : (pr.description || '') })
+                  } }, L.presetCopy),
+                  pr.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
+                    setDlg({ kind: 'rename', from: pr.id, id: pr.id, name: pr.name, desc: pr.description || '' })
+                  } }, L.presetRename),
+                  pr.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
+                    act({ action: 'delete', id: pr.id }, function (j) { return L.presetDeleted(j.deleted) })
+                  } }, L.presetDelete),
+                ),
+              )
+            : null,
+        )
+      })
+
       return h(
         'div',
-        null,
-        // 第一行：标题 + 下拉 + 内置/自定义标签
-        h('div', { style: S.cardHead },
-          h('div', { style: S.cardTitle }, L.presetCurrent),
-          h('select', {
-            style: S.select,
-            value: cur,
-            disabled: p.busy,
-            onChange: function (e) { select(e.target.value) },
-          }, list.map(function (pr) {
-            return h('option', { key: pr.id, value: pr.id }, pr.name + (pr.builtin ? '' : ' · ' + L.presetCustom))
-          })),
-          // info 在 DSH 里没有对应的 state 色，用 business（中性蓝）代替
-          h(Badge, { S: S, tone: meta.builtin ? 'business' : 'success' },
-            meta.builtin ? L.presetBuiltin : L.presetCustom),
-          h('span', { style: S.grow }),
-          h(Btn, { S: S, onClick: askDiff, disabled: p.busy, title: L.presetCompare }, L.presetCompare),
-          h(Btn, { S: S, disabled: p.busy, onClick: function () {
-            setDlg({ kind: 'copy', id: meta.builtin ? 'my-contract' : cur + '-copy',
-              name: meta.builtin ? '' : meta.name + ' 副本', desc: meta.builtin ? '' : (meta.description || '') })
-          } }, L.presetCopy),
-          meta.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
-            setDlg({ kind: 'rename', id: cur, name: meta.name, desc: meta.description || '' })
-          } }, L.presetRename),
-          meta.builtin ? null : h(Btn, { S: S, disabled: p.busy, onClick: function () {
-            act({ action: 'delete', id: cur }, function (j) { return L.presetDeleted(j.deleted) })
-          } }, L.presetDelete),
+        { style: S.presetBarWrap },
+        h(
+          'div',
+          { style: S.presetHead },
+          h('span', { style: S.presetHeadTitle }, L.presetManage),
+          h('span', { style: S.presetHeadCount }, list.length + ' ' + L.presetCount),
         ),
-        // 第二行：说明 + 体量
-        h('div', { style: S.presetMetaRow },
-          h('span', { style: S.presetDesc }, meta.description || L.presetNoDesc),
-          h('span', { style: S.grow }),
-          h('span', { style: S.presetKb }, Math.round((meta.bytes || 0) / 1024) + ' KB'),
-        ),
+        h('div', { style: S.presetList }, rows.length ? rows : h('div', { style: S.dim }, L.presetEmpty)),
+
         dlg
           ? h('div', { style: S.modalWrap, onClick: function (e) { if (e.target === e.currentTarget) setDlg(null) } },
               h('div', { style: S.modal },
@@ -2058,6 +2178,7 @@ window.__ModuleLoader__.load({
               ),
             )
           : null,
+
         diff
           ? h('div', { style: S.diffBox },
               h('div', { style: S.diffHead },
