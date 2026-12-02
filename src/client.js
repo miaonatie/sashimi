@@ -535,12 +535,12 @@ window.__ModuleLoader__.load({
         flowStep: function (i) {
           var tints = ['var(--sashimi-blue)', 'var(--dsw-alias-state-success-primary)', 'var(--dsw-alias-state-warn-primary)']
           return {
-            flex: '1 1 200px',
-            minWidth: 180,
+            flex: '1 1 240px',
+            minWidth: 210,
             display: 'flex',
-            gap: 11,
-            padding: '13px 14px',
-            borderRadius: 10,
+            gap: 14,
+            padding: '18px 18px 16px',
+            borderRadius: 11,
             border: '1px solid var(--dsw-alias-border-l2)',
             background: 'var(--dsw-alias-bg-layer-1)',
             borderTop: '2px solid ' + tints[i] ,
@@ -552,15 +552,16 @@ window.__ModuleLoader__.load({
           fontSize: 11, fontWeight: 700, color: '#fff', background: 'var(--sashimi-blue)',
           marginTop: 1,
         },
-        flowBodyBox: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 },
-        flowStepTitle: { fontSize: 13, fontWeight: 650, color: 'var(--dsw-alias-label-primary)' },
-        flowFiles: { fontFamily: mono, fontSize: 11, lineHeight: 1.6, color: 'var(--sashimi-blue)' },
-        flowDesc: { fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-secondary)' },
+        flowBodyBox: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 9 },
+        flowStepTitle: { fontSize: 14, fontWeight: 650, color: 'var(--dsw-alias-label-primary)', lineHeight: 1.4 },
+        flowFiles: { fontFamily: mono, fontSize: 11.5, lineHeight: 1.75, color: 'var(--sashimi-blue)', wordBreak: 'break-word' },
+        flowDesc: { fontSize: 12.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)' },
         flowWhy: {
-          fontSize: 11.5, lineHeight: 1.55, color: 'var(--dsw-alias-label-tertiary)',
-          borderTop: '1px dashed var(--dsw-alias-border-l2)', paddingTop: 7, marginTop: 3,
+          fontSize: 11.5, lineHeight: 1.7, color: 'var(--dsw-alias-label-tertiary)',
+          borderTop: '1px dashed var(--dsw-alias-border-l2)',
+          paddingTop: 10, marginTop: 4,
         },
-        flowArrowBox: { display: 'flex', alignItems: 'center', padding: '0 6px', color: 'var(--dsw-alias-label-quaternary)' },
+        flowArrowBox: { display: 'flex', alignItems: 'center', padding: '0 12px', color: 'var(--dsw-alias-label-quaternary)' },
         flowArrowIn: { display: 'inline-block', animation: 'sashimi-flow 2.4s ease-in-out infinite' },
         page: {
           flex: 1,
@@ -570,7 +571,7 @@ window.__ModuleLoader__.load({
           // 始终预留滚动条位置：切换页签时内容高度变化不会让整页横向跳动
           scrollbarGutter: 'stable',
           overscrollBehavior: 'contain',
-          padding: '30px 38px 64px',
+          padding: '36px 48px 80px',
           color: 'var(--dsw-alias-label-primary)',
           background: 'var(--dsw-alias-bg-base)',
           fontSize: 14,
@@ -580,14 +581,14 @@ window.__ModuleLoader__.load({
         },
         // 内容区固定最小高度，切页签时页面不伸缩
         body: { minHeight: '62vh', display: 'block' },
-        inner: { maxWidth: 900, margin: '0 auto', width: '100%', boxSizing: 'border-box' },
+        inner: { maxWidth: 1080, margin: '0 auto', width: '100%', boxSizing: 'border-box' },
 
         top: {
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
           gap: 18,
-          marginBottom: 22,
+          marginBottom: 28,
         },
         title: { fontSize: 24, fontWeight: 680, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.2 },
         tagline: { fontSize: 13, color: 'var(--dsw-alias-label-tertiary)', marginTop: 6 },
@@ -675,18 +676,17 @@ window.__ModuleLoader__.load({
           border: '1px solid var(--dsw-alias-border-l2)',
           borderRadius: 13,
           background: 'var(--dsw-alias-bg-layer-1)',
-          marginBottom: 16,
+          marginBottom: 22,
           overflow: 'hidden',
           transition: 'border-color .14s ease',
         },
         cardHead: {
-          display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap',
-          padding: '13px 16px 10px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
-          padding: '14px 20px',
+          flexWrap: 'wrap',
+          padding: '16px 24px',
           borderBottom: '1px solid var(--dsw-alias-border-l1)',
           background: 'var(--dsw-alias-bg-layer-2)',
         },
@@ -697,9 +697,9 @@ window.__ModuleLoader__.load({
           textTransform: 'uppercase',
           color: 'var(--dsw-alias-label-tertiary)',
         },
-        cardBody: { padding: '18px 20px' },
+        cardBody: { padding: '24px' },
 
-        kv: { display: 'grid', gridTemplateColumns: 'minmax(130px,auto) 1fr', gap: '11px 22px', fontSize: 13.5 },
+        kv: { display: 'grid', gridTemplateColumns: 'minmax(140px,auto) 1fr', gap: '14px 26px', fontSize: 13.5, lineHeight: 1.6 },
         k: { color: 'var(--dsw-alias-label-tertiary)' },
         v: { color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-all' },
         mono: { fontFamily: mono, fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
@@ -814,15 +814,15 @@ window.__ModuleLoader__.load({
           width: '100%',
           // 铺满卡片剩余高度，但不把整页顶出视口：
           // 视口减去头部 / 页签 / 预设列表 / 操作栏的固定开销，下限 300 上限 620
-          height: 'clamp(300px, calc(100vh - 480px), 620px)',
-          padding: 16,
-          borderRadius: 10,
-          border: '1px solid var(--dsw-alias-border-l2)',
-          background: 'var(--dsw-alias-bg-base)',
+          height: 'clamp(360px, calc(100vh - 420px), 760px)',
+          padding: '20px 24px',
+          borderRadius: 0,
+          border: 'none',
+          background: 'transparent',
           color: 'var(--dsw-alias-label-primary)',
           fontFamily: mono,
           fontSize: 13,
-          lineHeight: 1.72,
+          lineHeight: 1.85,
           resize: 'vertical',
           boxSizing: 'border-box',
           outline: 'none',
@@ -1064,11 +1064,11 @@ window.__ModuleLoader__.load({
           display: 'flex', alignItems: 'center', color: 'var(--dsw-alias-label-quaternary)',
           fontSize: 15, padding: '0 2px',
         },
-        fileRow: {
-          display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0',
+        pathRow: {
+          display: 'flex', alignItems: 'center', gap: 14, padding: '11px 0',
           borderTop: '1px solid var(--dsw-alias-border-l1)',
         },
-        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 76, flexShrink: 0 },
+        fileLabel: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', minWidth: 96, flexShrink: 0 },
         filePath: {
           flex: 1, minWidth: 0, fontFamily: mono, fontSize: 11,
           color: 'var(--dsw-alias-label-tertiary)',
@@ -1088,8 +1088,8 @@ window.__ModuleLoader__.load({
           overflow: 'hidden',
         },
         fileRow: {
-          display: 'flex', alignItems: 'center', gap: 10,
-          padding: '0 16px', borderTop: '1px solid var(--dsw-alias-border-l1)',
+          display: 'flex', alignItems: 'center', gap: 12,
+          padding: '12px 24px', borderTop: '1px solid var(--dsw-alias-border-l1)',
           borderBottom: '1px solid var(--dsw-alias-border-l2)',
         },
         fileTabs: { display: 'flex', gap: 2 },
@@ -1122,7 +1122,7 @@ window.__ModuleLoader__.load({
         },
 
         // ── 预设列表 ──────────────────────────────────────────────────────
-        presetBarWrap: { marginBottom: 14 },
+        presetBarWrap: { marginBottom: 18 },
         presetToggle: {
           display: 'inline-flex', alignItems: 'center', gap: 7,
           padding: '3px 8px 3px 4px', margin: '-3px 0 -3px -4px',
@@ -1147,7 +1147,7 @@ window.__ModuleLoader__.load({
         presetHead: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 9 },
         presetHeadTitle: { fontSize: 13.5, fontWeight: 640, color: 'var(--dsw-alias-label-primary)' },
         presetHeadCount: { fontSize: 12, color: 'var(--dsw-alias-label-quaternary)' },
-        presetList: { display: 'flex', flexDirection: 'column', gap: 8 },
+        presetList: { display: 'flex', flexDirection: 'column', gap: 10 },
         pCard: function (isCur) {
           return {
             border: '1px solid ' + (isCur ? 'var(--sashimi-blue)' : 'var(--dsw-alias-border-l2)'),
@@ -1555,7 +1555,7 @@ window.__ModuleLoader__.load({
             (paths || []).map(function (it) {
               return h(
                 'div',
-                { key: it.key, style: S.fileRow },
+                { key: it.key, style: S.pathRow },
                 h('span', { style: S.fileLabel }, it.label),
                 h('span', { style: S.filePath, title: it.path }, it.path),
                 h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
