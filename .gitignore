@@ -2,3 +2,9 @@ node_modules/
 # dist/ 必须提交：市场直接从 GitHub 拉取，不会跑构建
 *.log
 .DS_Store
+
+# 验证脚本的临时产物
+probe*.png
+probe*.html
+dumps/
+

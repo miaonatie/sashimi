@@ -1,7 +1,7 @@
 {
   "name": "dsh-sashimi",
-  "version": "1.0.0",
-  "description": "Injects a delivery contract at both ends of the system prompt and gives it a sidebar page to preview, edit and apply.",
+  "version": "2.0.0",
+  "description": "Injects a delivery contract through the system-prompt assembly waterfall, and gives it a panel that reports whether the contract actually reached the model.",
   "type": "module",
   "main": "./dist/index.js",
   "exports": {
@@ -22,6 +22,7 @@
   ],
   "scripts": {
     "build": "node build-client.mjs",
+    "verify": "node verify-rewrite.mjs && node verify-hook.mjs && node verify-restart.mjs && node verify-models.mjs && node verify-provider-filter.mjs && node verify-default-model.mjs",
     "prepare": "npm run build"
   },
   "keywords": [

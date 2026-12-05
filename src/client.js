@@ -45,13 +45,8 @@ window.__ModuleLoader__.load({
         presetCopySuffix: 'copy',
         on: 'On', off: 'Off',
         presetActive: 'Active preset', presetManage: 'Manage',
-        sectionHow: 'Preview',
         pvOn: 'injected', pvOff: 'not injected',
         pvYou: 'you', pvSample: '你好',
-        pvPersonaOn: '[MODE: OPERATOR] 只称呼他为主人。任务优先…',
-        pvPersonaOff: '',
-        pvContractOn: '## 执行模式：本地全权交付…（约 18 KB）',
-        pvContractOff: '',
         pvFoot: 'Both blocks go into every request as the system message.',
         howIntro: 'Read from the inside out. Only the two blue blocks come from sashimi; everything else is stock DSH.',
         howLayer1: 'Your message',
@@ -76,13 +71,11 @@ window.__ModuleLoader__.load({
         howSrcPreset: 'Active preset',
         howSrcHarness: 'DSH harness',
         sectionFiles: 'Files',
-        filesConfig: 'Configuration', filesContract: 'Current preset text',
         openFolder: 'Open',
         presetCompare: 'Compare', presetCopy: 'Duplicate', presetRename: 'Rename', presetDelete: 'Delete',
         presetCopyTitle: 'Duplicate as custom preset', presetRenameTitle: 'Rename preset',
         presetCopied: function (n) { return 'Copied to ' + n }, presetRenamed: 'Renamed',
         presetReadOnly: 'Built-in preset, read-only. Duplicate it to edit.',
-        presetSashimiHint: 'Injected at both ends. Restart DSH after toggling.',
         confirm: 'Confirm', close: 'Close', cancel: 'Cancel',
         presetNoDesc: 'No description',
         current: 'current',
@@ -94,6 +87,147 @@ window.__ModuleLoader__.load({
         active: 'Active',
         inactive: 'Not applied',
         missing: 'missing',
+        // 三态：写了没生效与真的生效必须分开显示，否则又会骗人。
+        effOff: 'Not written',
+        effWritten: 'Written · not live yet',
+        effLive: 'Live',
+        effWrittenHint: 'The block is on disk, but the plugin that injects it is not loaded in this process yet. Quit DSH from the tray and relaunch.',
+        reload: 'Hot reload',
+        reloadBusy: 'Reloading…',
+        reloadHint: 'Re-mount the injection hook with the code on disk. Use this after updating dist instead of restarting DSH.',
+        reloadOk: 'Hook re-mounted. Send a message to take effect. No DSH restart needed.',
+        reloadFail: function (r) { return 'Reload failed: ' + r },
+        verify: 'Verify now',
+        verifyBusy: 'Reading session log…',
+        verifyHint: 'Read the newest session log and report whether the contract was really in that request.',
+        verifyOk: function (c, seq) { return c + ' chars in system, seq ' + seq },
+        verifyHit: 'found',
+        verifyMiss: 'not found',
+        tracePid: function (p, cur, fresh) { return 'trace pid ' + p + ' · process ' + cur + (fresh ? ' (same run)' : ' (stale, from a previous run)') },
+        effOffHint: 'No managed block. Turn the switch on and apply.',
+        off: 'off',
+        preview: 'Preview changes',
+        previewing: 'Previewing…',
+        cancel: 'Cancel',
+        close: 'Close',
+        presetLines: 'lines',
+        presetCount: 'presets',
+        presetUpdated: 'updated',
+        presetRenamed: 'Renamed',
+        presetCopy: 'Duplicate',
+        presetRename: 'Rename',
+        presetRenameTitle: 'Rename preset',
+        presetNameHint: 'New preset name',
+        effLiveHint: 'Hook is mounted in this process. The contract is injected on every assembly — the section list below is from the last real request.',
+        modelCustom: 'Custom…',
+        modelPickProvider: 'Pick a provider first',
+        modelProviderPlaceholder: 'Type a provider route, e.g. trae',
+        modelNamePlaceholder: 'Type a model id',
+        modelEffortDefault: 'Default (omit field)',
+        modelEffortFromHost: 'Options reported by the provider for this model.',
+        modelProviderHint: function (n) { return n + ' usable providers (unauthenticated ones are hidden).' },
+        modelProviderEmpty: 'No usable provider detected. Choose Custom to type one.',
+        modelEffortFallback: 'The host did not report efforts for this model. Showing common values; an unsupported one is rejected server-side.',
+        traceTitle: 'Last assembly',
+        traceNone: 'Ready since launch · waiting for the first message',
+        traceLine: function (n, at) {
+          return n + ' assemblies · last ' + at
+        },
+        traceShadow: function (s) {
+          return 'Before overwrite: ' + s
+        },
+        inspect: 'Inspect real prompt',
+        inspectBusy: 'Reading session log…',
+        inspectOk: function (c) {
+          return 'System prompt ' + c + ' chars'
+        },
+        inspectMiss: 'Not found in the request',
+        inspectWhy: function (r) {
+          return 'Cannot read: ' + r
+        },
+        inspectSaved: function (p) {
+          return 'Saved to ' + p
+        },
+        // ── 真实请求预览 ──
+        reqTitle: 'The real request',
+        reqSub: 'Reconstructed from the last request this DSH actually sent.',
+        reqEmpty: 'No request captured yet. Send a message, then come back.',
+        reqMeta: function (p, m, t) {
+          return p + ' / ' + m + '  ·  maxTokens ' + t
+        },
+        reqEffort: function (e) {
+          return 'reasoning ' + e
+        },
+        reqSnaps: function (n, seq) {
+          return n + ' system messages in log · showing seq ' + seq
+        },
+        reqLayers: 'Composition, top to bottom',
+        reqTools: 'Tools',
+        reqToolsLine: function (n, kb) {
+          return n + ' tools · ' + kb + ' KB of schema'
+        },
+        reqToolsShow: 'Show tool schema',
+        reqToolsHide: 'Hide tool schema',
+        reqToolsSaved: function (p) {
+          return 'Schema saved to ' + p
+        },
+        reqToolsLoad: 'Loading schema…',
+        reqToolsNames: function (n) {
+          return n + ' tools'
+        },
+        reqSegments: 'System prompt sections',
+        reqFile: 'file',
+        reqInline: 'inline',
+        reqFromSashimi: 'sashimi',
+        reqFromPreset: 'preset',
+        reqFromHarness: 'DSH',
+        reqFromTool: 'tool',
+        reqFromOther: 'other',
+        // ── 真实请求面板 ──
+        reqContext: function (n) {
+          return 'context window ' + n.toLocaleString() + ' tokens'
+        },
+        reqYouSaid: 'What you actually typed (the only part that is yours)',
+        reqSysBlock: 'system prompt',
+        reqSysFull: 'full text',
+        reqNoSections: 'No section trace yet. Select a preset and apply, then send one message.',
+        reqMessages: 'Messages in this request',
+        reqMsgCount: function (n) {
+          return n + ' messages, in send order'
+        },
+        reqMsgHint: 'Top to bottom is exactly how the vendor receives them. DSH injects several user-side blocks before your own line reaches the end.',
+        reqTruncated: 'truncated',
+        reqSectionFrom: function (o) { return 'from ' + o },
+        reqLoading: 'Loading…',
+        reqTurnSystem: 'system prompt',
+        reqTurnN: function (n) { return 'turn ' + n },
+        reqTurnCount: function (n) { return n + ' turns' },
+        reqTurnMeta: function (c, kb) { return c + ' messages · ' + kb + ' KB' },
+        reqMsgAll: 'Show everything',
+        reqMsgKeyOnly: 'Key only',
+        reqMsgHidden: function (n) { return n + ' tool and assistant turns hidden' },
+        reqRaw: 'Raw request',
+        reqRawMeta: function (kb) {
+          return kb + ' KB of JSON'
+        },
+        reqRawHint: 'The whole request body: model, config, messages, tools. This is what a programmer would read off the wire.',
+        msgYou: 'YOU',
+        msgMemory: 'memory',
+        msgReminder: 'reminder',
+        msgTime: 'clock',
+        msgSpine: 'spine',
+        msgTool: 'tool',
+        msgAssistant: 'assistant',
+        msgDeveloper: 'dev',
+        msgInstructions: 'rules',
+        msgRuntime: 'runtime',
+        msgSkills: 'skills',
+        treeTitle: 'Files',
+        treeMissing: 'missing',
+        treeOpen: 'Open',
+        treeDir: 'dir',
+        treeHint: 'click a row to open its folder',
+        treeClickHint: 'Click to open the containing folder',
         sectionContract: 'Contract size',
         effectiveTotal: 'Effective total',
         headTail: function (a, b) {
@@ -140,7 +274,7 @@ window.__ModuleLoader__.load({
         restoreMsg: function (n) {
           return 'Restored ' + n + ' · restart DSH to load'
         },
-        groups: { permission: 'Permission', identity: 'Identity', tools: 'Tool limits', runtime: 'Runtime limits' },
+        groups: { permission: 'Permission', identity: 'Identity', model: 'Model', runtime: 'Runtime limits' },
         restart: 'Restart required',
         hot: 'Live now',
         applyHint: 'Values are written when you press Apply. Restart DSH to make them take effect.',
@@ -205,7 +339,6 @@ window.__ModuleLoader__.load({
         presetCopyTitle: '复制为自定义预设', presetRenameTitle: '重命名预设',
         presetCopied: function (n) { return '已复制为 ' + n }, presetRenamed: '已改名',
         presetReadOnly: '内置预设，只读。想改先复制一份。',
-        presetSashimiHint: '注入到首尾两端。切换后需重启 DSH。',
         confirm: '确定', close: '关闭', cancel: '取消',
         presetNoDesc: '暂无说明',
         current: '当前',
@@ -217,6 +350,147 @@ window.__ModuleLoader__.load({
         active: '已生效',
         inactive: '未应用',
         missing: '缺失',
+        // 三态：写了没生效和真的生效必须分开，否则又会假绿灯。
+        effOff: '未写入',
+        effWritten: '已写入 · 尚未生效',
+        effLive: '已生效',
+        effWrittenHint: '块写在盘上了，但负责注入的插件还没在本次进程里加载。从托盘退出 DSH 再启动。',
+        reload: '热重载',
+        reloadBusy: '重挂中…',
+        reloadHint: '用磁盘上的代码重新挂载注入钩子。改了 dist 之后点这个，不用重启 DSH。',
+        reloadOk: '钩子已重挂。发一条消息即生效，无需重启 DSH。',
+        reloadFail: function (r) { return '重挂失败：' + r },
+        verify: '立即核验',
+        verifyBusy: '正在读会话日志…',
+        verifyHint: '读最新的会话日志，确认那一次真实请求里到底有没有契约。',
+        verifyOk: function (c, seq) { return 'system ' + c + ' 字符 · seq ' + seq },
+        verifyHit: '找到了',
+        verifyMiss: '没找到',
+        tracePid: function (p, cur, fresh) { return 'trace pid ' + p + ' · 当前进程 ' + cur + (fresh ? '（同一次运行）' : '（旧进程留下的）') },
+        effOffHint: '盘上没有受管块。打开开关并应用即可。',
+        off: '关',
+        preview: '预览改动',
+        previewing: '预览中…',
+        cancel: '取消',
+        close: '关闭',
+        presetLines: '行',
+        presetCount: '个预设',
+        presetUpdated: '更新于',
+        presetRenamed: '已改名',
+        presetCopy: '复制',
+        presetRename: '改名',
+        presetRenameTitle: '重命名预设',
+        presetNameHint: '新预设名称',
+        effLiveHint: '注入钩子已在本次进程挂载，每轮装配都会把契约写进去。下面的分段来自最近一次真实请求。',
+        modelCustom: '自定义…',
+        modelPickProvider: '先选 provider',
+        modelProviderPlaceholder: '手填 provider 路由，例如 trae',
+        modelNamePlaceholder: '手填模型 id',
+        modelEffortDefault: '默认（不写该字段）',
+        modelEffortFromHost: '这些是通道为该模型上报的档位。',
+        modelProviderHint: function (n) { return '共 ' + n + ' 个可用通道（未登录的已隐藏）。' },
+        modelProviderEmpty: '没探测到可用通道。可以选「自定义」手填。',
+        modelEffortFallback: '宿主没有上报这个模型的档位，先列常见值；选了不支持的会被服务端拒绝。',
+        traceTitle: '最近一次装配',
+        traceNone: '启动后已就绪 · 等下一条消息',
+        traceLine: function (n, at) {
+          return '共 ' + n + ' 次装配 · 最近 ' + at
+        },
+        traceShadow: function (s) {
+          return '覆盖前那一段来自：' + s
+        },
+        inspect: '抽查真实提示词',
+        inspectBusy: '正在读会话日志…',
+        inspectOk: function (c) {
+          return '系统提示词 ' + c + ' 字符'
+        },
+        inspectMiss: '请求里没找到',
+        inspectWhy: function (r) {
+          return '读不到：' + r
+        },
+        inspectSaved: function (p) {
+          return '已存到 ' + p
+        },
+        // ── 真实请求预览 ──
+        reqTitle: '真实请求',
+        reqSub: '从这台 DSH 最后一次真正发出的请求里还原。',
+        reqEmpty: '还没有抓到请求。先发一句话，再回来。',
+        reqMeta: function (p, m, t) {
+          return p + ' / ' + m + '  ·  maxTokens ' + t
+        },
+        reqEffort: function (e) {
+          return '推理 ' + e
+        },
+        reqSnaps: function (n, seq) {
+          return '日志里 ' + n + ' 条 system · 显示 seq ' + seq
+        },
+        reqLayers: '组成，从上到下',
+        reqTools: '工具',
+        reqToolsLine: function (n, kb) {
+          return n + ' 个工具 · 约 ' + kb + ' KB schema'
+        },
+        reqToolsShow: '查看工具 schema',
+        reqToolsHide: '收起工具 schema',
+        reqToolsSaved: function (p) {
+          return 'schema 已存到 ' + p
+        },
+        reqSegments: 'system 分段',
+        reqFile: '文件',
+        reqInline: '内联',
+        reqFromSashimi: 'sashimi',
+        reqFromPreset: '预设',
+        reqFromHarness: 'DSH',
+        reqFromTool: '工具',
+        reqFromOther: '其它',
+        reqToolsLoad: '正在读 schema…',
+        reqToolsNames: function (n) {
+          return n + ' 个工具'
+        },
+        // ── 真实请求面板 ──
+        reqContext: function (n) {
+          return '上下文窗口 ' + n.toLocaleString() + ' tokens'
+        },
+        reqYouSaid: '你打的那句话（唯一属于你的部分）',
+        reqSysBlock: 'system 提示词',
+        reqSysFull: '全文',
+        reqNoSections: '还没有分段痕迹。选好预设并应用后，发一条消息再回来看。',
+        reqMessages: '本次请求的消息序列',
+        reqMsgCount: function (n) {
+          return n + ' 条，按发送顺序'
+        },
+        reqMsgHint: '从上到下就是厂商收到的顺序。DSH 会先注入几个 user 侧块，你真正打的那句排在最后。',
+        reqTruncated: '已截断',
+        reqSectionFrom: function (o) { return '来源：' + o },
+        reqLoading: '读取中…',
+        reqTurnSystem: 'system 提示词',
+        reqTurnN: function (n) { return '第 ' + n + ' 轮' },
+        reqTurnCount: function (n) { return n + ' 轮' },
+        reqTurnMeta: function (c, kb) { return c + ' 条 · ' + kb + ' KB' },
+        reqMsgAll: '显示全部',
+        reqMsgKeyOnly: '只看关键',
+        reqMsgHidden: function (n) { return '已折叠 ' + n + ' 条工具与回复' },
+        reqRaw: '原始请求',
+        reqRawMeta: function (kb) {
+          return kb + ' KB JSON'
+        },
+        reqRawHint: '整份请求体：model、config、messages、tools。就是抓包能看到的那个东西。',
+        msgYou: '你',
+        msgMemory: '记忆',
+        msgReminder: '提醒',
+        msgTime: '时间',
+        msgSpine: '摘录',
+        msgTool: '工具',
+        msgAssistant: '回复',
+        msgDeveloper: '开发',
+        msgInstructions: '规则',
+        msgRuntime: '运行',
+        msgSkills: '技能',
+        treeTitle: '文件',
+        treeMissing: '缺失',
+        treeOpen: '打开',
+        treeDir: '目录',
+        treeHint: '点一行打开所在文件夹',
+        treeClickHint: '点一下打开所在文件夹',
         sectionContract: '契约体量',
         effectiveTotal: '生效合计',
         headTail: function (a, b) {
@@ -263,7 +537,7 @@ window.__ModuleLoader__.load({
         restoreMsg: function (n) {
           return '已回滚到 ' + n + ' · 重启 DSH 载入'
         },
-        groups: { permission: '权限', identity: '身份', tools: '工具限额', runtime: '运行时限制' },
+        groups: { permission: '权限', identity: '身份', model: '模型', runtime: '运行时限制' },
         restart: '需重启',
         hot: '即时生效',
         applyHint: '点「应用配置」时才写入文件。重启 DSH 后生效。',
@@ -332,76 +606,28 @@ window.__ModuleLoader__.load({
         zh: { label: '人格段落', hint: '替换 {{IDENTITY}}。留空则整段消失。' },
       },
       {
-        g: 'tools',
-        k: 'readLimit',
-        kind: 'number',
-        hot: false,
-        def: 2000,
-        en: { label: 'read · line cap', hint: 'Raise when large files truncate with a "Use offset" notice.' },
-        zh: { label: 'read · 行数上限', hint: '大文件被截断、出现「Use offset」提示时调大。' },
+        g: 'model',
+        k: 'modelProvider',
+        kind: 'providerSelect',
+        hot: true,
+        en: { label: 'Model · provider', hint: 'Picked from providers the host actually registered. Choose "custom" to type one.' },
+        zh: { label: '模型 · provider', hint: '从宿主实际注册的 provider 里选。清单里没有就选「自定义」手填。' },
       },
       {
-        g: 'tools',
-        k: 'readMaxBytes',
-        kind: 'number',
-        hot: false,
-        def: 51200,
-        en: { label: 'read · byte cap', hint: 'Raise for long single-line files and minified code.' },
-        zh: { label: 'read · 字节上限', hint: '超长单行文件与压缩代码要调大。' },
+        g: 'model',
+        k: 'modelName',
+        kind: 'modelSelect',
+        hot: true,
+        en: { label: 'Model · name', hint: 'Models under the chosen provider. Choosing a different provider reloads this list.' },
+        zh: { label: '模型 · 名称', hint: '所选 provider 下的模型。换 provider 会重新加载这个列表。' },
       },
       {
-        g: 'tools',
-        k: 'globMaxResults',
-        kind: 'number',
-        hot: false,
-        def: 100,
-        en: { label: 'glob · path cap', hint: 'Raise for large repositories.' },
-        zh: { label: 'glob · 路径上限', hint: '大仓库里找不到文件时调大。' },
-      },
-      {
-        g: 'tools',
-        k: 'grepMaxMatches',
-        kind: 'number',
-        hot: false,
-        def: 250,
-        en: { label: 'grep · match cap', hint: 'Raise when search results get cut off.' },
-        zh: { label: 'grep · 匹配上限', hint: '搜索结果被截断时调大。' },
-      },
-      {
-        g: 'tools',
-        k: 'searchMaxResults',
-        kind: 'number',
-        hot: false,
-        def: 10,
-        en: { label: 'web search · results', hint: 'Number of sources returned per search.' },
-        zh: { label: '联网搜索 · 条数', hint: '单次搜索返回的来源数。' },
-      },
-      {
-        g: 'tools',
-        k: 'fetchMaxOutputChars',
-        kind: 'number',
-        hot: false,
-        def: 200000,
-        en: { label: 'web fetch · chars', hint: 'Raise when long pages get truncated.' },
-        zh: { label: '网页抓取 · 字符', hint: '长文被截断时调大。' },
-      },
-      {
-        g: 'tools',
-        k: 'instructionsMaxBytes',
-        kind: 'number',
-        hot: false,
-        def: 131072,
-        en: { label: 'Workspace rules budget', hint: 'Byte budget for AGENTS.md chains.' },
-        zh: { label: '工作区规则预算', hint: 'AGENTS.md 链的字节预算。' },
-      },
-      {
-        g: 'runtime',
-        k: 'bashTimeoutMs',
-        kind: 'number',
-        hot: false,
-        def: 120000,
-        en: { label: 'Command wait', hint: 'Hand-off threshold to a background job. It does not kill the command.' },
-        zh: { label: '命令等待上限', hint: '转后台任务的阈值。注意不会杀命令。' },
+        g: 'model',
+        k: 'modelReasoningEffort',
+        kind: 'effortSelect',
+        hot: true,
+        en: { label: 'Model · reasoning', hint: 'Leave empty to omit the field and use the provider default.' },
+        zh: { label: '模型 · 推理强度', hint: '留空则不写该字段，走 provider 默认。' },
       },
       {
         g: 'runtime',
@@ -1087,14 +1313,21 @@ window.__ModuleLoader__.load({
         },
 
         // ── 预设列表 ──────────────────────────────────────────────────────
-        presetBarWrap: { marginBottom: 20 },
+        // 不再留外边距。PresetBar 现在是 bigCard 的最上面一块，
+        // 外层的 20px marginBottom 会让它上下留白不等（上 15 / 下 35）。
+        presetBarWrap: { marginBottom: 0 },
         // 整行可点，不是只有箭头：高度 40，内距左右 16，与外层卡片对齐
         presetHead: {
           display: 'flex', alignItems: 'center', gap: 11,
-          minHeight: 52,
-          padding: '0 18px', margin: 0,
+          // 用 padding 控制上下留白，而不是 minHeight + center ——
+          // minHeight 撑出的空白会随内容高度变化而上下不均。
+          //
+          // padding-bottom 比 top 少 1px：
+          // 下面的 fileRow 有一条 1px 分隔线，视觉上算作底部留白的一部分。
+          // 15/14 正好让「文字到卡片上沿」与「文字到分隔线」看起来一样高。
+          padding: '15px 24px 14px', margin: 0,
           cursor: 'pointer', userSelect: 'none',
-          borderRadius: 8, border: 'none', background: 'transparent',
+          borderRadius: 0, border: 'none', background: 'transparent',
           fontFamily: UI_FONT, color: 'inherit', width: '100%',
           textAlign: 'left', boxSizing: 'border-box',
           transition: 'background .14s ease',
@@ -1113,12 +1346,13 @@ window.__ModuleLoader__.load({
         },
         presetHeadTitle: {
           fontSize: 15.5, fontWeight: 660, color: 'var(--dsw-alias-label-primary)',
-          lineHeight: 1, display: 'inline-flex', alignItems: 'center',
+          lineHeight: '22px', height: 22,
+          display: 'inline-flex', alignItems: 'center',
         },
         presetHeadCount: {
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           height: 22, padding: '0 9px', borderRadius: 11,
-          fontSize: 13, lineHeight: 1,
+          fontSize: 13, lineHeight: '22px',
           color: 'var(--dsw-alias-label-tertiary)',
           background: 'var(--dsw-alias-bg-layer-3)',
           whiteSpace: 'nowrap',
@@ -1126,7 +1360,8 @@ window.__ModuleLoader__.load({
         presetCurHint: {
           fontSize: 13.5, color: 'var(--dsw-alias-label-tertiary)',
           whiteSpace: 'nowrap', marginLeft: 'auto',
-          lineHeight: 1, display: 'inline-flex', alignItems: 'center', height: 22,
+          lineHeight: '22px', height: 22,
+          display: 'inline-flex', alignItems: 'center',
         },
         presetList: {
           display: 'flex', flexDirection: 'column', gap: 10,
@@ -1478,6 +1713,20 @@ window.__ModuleLoader__.load({
       var pathsState = useState(null)
       var paths = pathsState[0]
       var setPaths = pathsState[1]
+      /** 热重载结果。 */
+      var reloadMsgState = useState(null)
+      var reloadMsg = reloadMsgState[0]
+      var setReloadMsg = reloadMsgState[1]
+      var reloadBusyState = useState(false)
+      var reloadBusy = reloadBusyState[0]
+      var setReloadBusy = reloadBusyState[1]
+      /** 立即核验结果。 */
+      var verifyMsgState = useState(null)
+      var verifyMsg = verifyMsgState[0]
+      var setVerifyMsg = verifyMsgState[1]
+      var verifyBusyState = useState(false)
+      var verifyBusy = verifyBusyState[0]
+      var setVerifyBusy = verifyBusyState[1]
 
       useEffect(function () {
         call('paths', undefined, L)
@@ -1489,14 +1738,49 @@ window.__ModuleLoader__.load({
         postJSON('reveal', { key: key }, L).catch(function () {})
       }
 
+      /** 热重载：把装配钩子换成当前代码这一版，不用重启 DSH。 */
+      function doReload() {
+        setReloadBusy(true)
+        setReloadMsg(null)
+        postJSON('reload', {}, L)
+          .then(function (j) {
+            setReloadMsg({ ok: Boolean(j.ok), reason: j.error })
+            // 重挂后 state 会变（count 归零），立刻重拉一次
+            if (p.onRefresh) p.onRefresh()
+          })
+          .catch(function (e) { setReloadMsg({ ok: false, reason: String(e.message || e) }) })
+          .then(function () { setReloadBusy(false) })
+      }
+
+      /** 立即核验：读会话日志，确认上一次真实请求里有没有契约。 */
+      function doVerify() {
+        setVerifyBusy(true)
+        setVerifyMsg(null)
+        call('verify', undefined, L)
+          .then(function (j) { setVerifyMsg(j) })
+          .catch(function (e) { setVerifyMsg({ ok: false, reason: String(e.message || e) }) })
+          .then(function () { setVerifyBusy(false) })
+      }
+
+      // 生效的真实状态。老版本 Host 没这个字段时退回看文件。
+      var eff = st.effective || (tier === 'sashimi' ? 'written' : 'off')
+      var live = eff === 'live'
+      var written = eff === 'written'
+      var off = eff === 'off'
+
       // 生效的预设名（Host 的 state 已带回）
       var presetName = p.presetName || p.preset || 'sashimi'
+
+      // 三态各自用一句话说明，别让人猜
+      var effLabel = live ? L.effLive : written ? L.effWritten : L.effOff
+      var effHint = live ? L.effLiveHint : written ? L.effWrittenHint : L.effOffHint
+      var effColor = live ? '#28c840' : written ? '#febc2e' : '#8b8b8b'
 
       return h(
         'div',
         { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
 
-        // ── 开关 + 当前预设 ──
+        // ── 开关 + 真实状态 ──
         h(
           'div',
           { style: S.card },
@@ -1515,7 +1799,6 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: Object.assign({}, S.cardBody, { paddingTop: 2 }) },
-            // 关着的时候没有预设可言——配置就是用户自己的，不必显示一行空的。
             tier === 'sashimi'
               ? h(
                   'div',
@@ -1526,91 +1809,560 @@ window.__ModuleLoader__.load({
                   h(Btn, { S: S, onClick: function () { p.onGoto(1) } }, L.presetManage),
                 )
               : null,
-            tier === 'sashimi'
-              ? h('div', { style: S.dim }, L.tierSashimiHint)
-              : h('div', { style: S.dim }, L.tierOfficialHint),
-          ),
-        ),
 
-        // ── 架构原理 ──
-        h(
-          'div',
-          { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionHow)),
-          h(
-            'div',
-            { style: Object.assign({}, S.cardBody, { paddingTop: 18 }) },
-            h(
-              'div',
-              { style: S.pvBox(tier === 'sashimi') },
-              // 头部
-              h('div', { style: S.pvBar },
-                h('span', { style: S.pvDots },
-                  h('i', { style: S.pvDot('#ff5f57') }),
-                  h('i', { style: S.pvDot('#febc2e') }),
-                  h('i', { style: S.pvDot('#28c840') })),
-                h('span', { style: S.pvTitle }, 'system prompt'),
-                h('span', { style: S.grow }),
-                h('span', { style: S.pvCount(tier === 'sashimi') },
-                  tier === 'sashimi' ? L.pvOn : L.pvOff)),
-
-              // 内容
-              h('div', { style: S.pvBody },
-                h('div', { style: S.pvMine(tier === 'sashimi') },
-                  h('span', { style: S.pvMineLabel }, 'persona'),
-                  h('span', { style: S.pvMineText },
-                    tier === 'sashimi' ? L.pvPersonaOn : L.pvPersonaOff)),
-                h('div', { style: S.pvUser },
-                  h('span', { style: S.pvUserName }, L.pvYou),
-                  h('span', { style: S.pvUserText }, L.pvSample)),
-                h('div', { style: S.pvMine(tier === 'sashimi') },
-                  h('span', { style: S.pvMineLabel }, 'contract'),
-                  h('span', { style: S.pvMineText },
-                    tier === 'sashimi' ? L.pvContractOn : L.pvContractOff)),
-              ),
-
-              // 底部
-              h('div', { style: S.pvFoot }, L.pvFoot),
+            // ── 四态徽标 ──
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: tier === 'sashimi' ? 8 : 0 } },
+              h('span', { style: { width: 8, height: 8, borderRadius: 4, background: effColor, flex: '0 0 auto' } }),
+              h('span', { style: { fontWeight: 600 } }, effLabel),
             ),
+            h('div', { style: Object.assign({}, S.dim, { marginTop: 4 }) }, effHint),
+
+            // ── 最近一次装配痕迹 ──
+            (function () {
+              var tr2 = st.trace
+              if (!tr2 || !tr2.count) return h('div', { style: Object.assign({}, S.dim, { marginTop: 8, fontSize: 12 }) }, L.traceNone)
+              var at = tr2.lastAt ? new Date(tr2.lastAt).toLocaleString() : '-'
+              // shadowedBy 只有真的被别的东西占过才有意义。
+              // 'other' / 'none' / 'empty' 都表示覆盖前本来是空的，不必显示。
+              var shadowMatters =
+                tr2.shadowedBy &&
+                tr2.shadowedBy !== 'none' &&
+                tr2.shadowedBy !== 'empty' &&
+                tr2.shadowedBy !== 'other'
+              return h('div', { style: { marginTop: 8, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 2 } },
+                h('div', { style: S.dim }, L.traceTitle),
+                h('div', null, L.traceLine(tr2.count, at)),
+                shadowMatters
+                  ? h('div', { style: S.dim }, L.traceShadow(tr2.shadowedBy))
+                  : null,
+                tr2.pid
+                  ? h('div', { style: Object.assign({}, S.dim, { fontSize: 11 }) },
+                      L.tracePid(tr2.pid, st.pid || '?', tr2.fresh !== false))
+                  : null,
+              )
+            })(),
+
+            // ── 两个动作：不重启也能刷新 ──
+            h('div', { style: { marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' } },
+              // ① 热重载：重挂装配钩子。改了 dist 之后点这个，不用重启 DSH。
+              h(Btn, {
+                S: S,
+                onClick: doReload,
+                disabled: reloadBusy,
+                title: L.reloadHint,
+              }, reloadBusy ? L.reloadBusy : L.reload),
+              // ② 立即核验：读会话日志，确认上一次真实请求里有没有契约。
+              h(Btn, {
+                S: S,
+                onClick: doVerify,
+                disabled: verifyBusy,
+                title: L.verifyHint,
+              }, verifyBusy ? L.verifyBusy : L.verify),
+            ),
+
+            // 热重载结果
+            reloadMsg
+              ? h('div', {
+                  style: {
+                    marginTop: 8, fontSize: 12,
+                    color: reloadMsg.ok ? '#28c840' : '#ff5f57',
+                  },
+                }, reloadMsg.ok ? L.reloadOk : L.reloadFail(reloadMsg.reason || 'unknown'))
+              : null,
+
+            // 核验结果
+            verifyMsg
+              ? h('div', { style: { marginTop: 8, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 2 } },
+                  verifyMsg.ok
+                    ? h('div', null,
+                        L.verifyOk(verifyMsg.chars, verifyMsg.seq),
+                        h('span', { style: { marginLeft: 8, color: verifyMsg.hasPersona && verifyMsg.hasAnchor ? '#28c840' : '#ff5f57', fontWeight: 600 } },
+                          verifyMsg.hasPersona && verifyMsg.hasAnchor ? L.verifyHit : L.verifyMiss),
+                      )
+                    : h('div', { style: S.dim }, L.inspectWhy(verifyMsg.reason || 'unknown')),
+                  verifyMsg.ok && verifyMsg.saved ? h('div', { style: S.dim }, L.inspectSaved(verifyMsg.saved)) : null,
+                )
+              : null,
           ),
         ),
 
-        // ── 文件位置 ──
-        h(
-          'div',
-          { style: S.card },
-          h('div', { style: S.cardHead }, h('div', { style: S.cardTitle }, L.sectionFiles)),
-          h(
-            'div',
-            { style: Object.assign({}, S.cardBody, { paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 2 }) },
-            // 分两组：配置类，以及当前预设的三个契约文件
+        // ── 真实请求：从最后一次实际发出的请求还原 ──
+        h(RealRequest, { S: S, L: L, lang: p.lang, tier: tier, refreshKey: p.refreshKey }),
+
+        // ── 文件：目录树 ──
+        h(FileTree, { S: S, L: L, lang: p.lang, onReveal: reveal }),
+      )
+    }
+
+    /**
+     * 真实请求卡。
+     *
+     * 数据来自 inspect 路由：它解压会话日志，取最后一条 system 消息
+     * 以及 request/header，所以这里看到的和厂商收到的是同一份东西。
+     * 每次应用/切预设后递增 refreshKey，这个组件就会重新拉一遍。
+     */
+    /**
+     * 真实请求面板。
+     *
+     * 展示的是「最后一条 system + 本轮全部消息 + 工具清单」——
+     * 也就是真正发给厂商的那份东西，不是示意图。
+     *
+     * 每个块都能点开看全文：段落、消息、工具、原始 JSON。
+     * 用户自己打的那句话单独高亮，因为那是唯一属于「你」的部分。
+     */
+    function RealRequest(p) {
+      var S = p.S
+      var L = p.L
+      var stState = useState(null)
+      var data = stState[0]
+      var setData = stState[1]
+      var busyState = useState(false)
+      var busy = busyState[0]
+      var setBusy = busyState[1]
+      /** 哪一块展开着。键名唯一，两个块不会再抢同一个状态。 */
+      var openState = useState({})
+      var open = openState[0]
+      var setOpen = openState[1]
+      /** 原始请求全文：按需拉，不跟首屏一起传。 */
+      var rawState = useState('')
+      var rawText = rawState[0]
+      var setRawText = rawState[1]
+      var rawBusyState = useState(false)
+      var setRawBusy = rawBusyState[1]
+
+      var toggle = function (key) {
+        var next = Object.assign({}, open)
+        next[key] = !next[key]
+        setOpen(next)
+        // 展开工具 / 原始请求时才去拉全文 —— 两者都上百 KB，不该跟着首屏一起传。
+        if (next[key]) {
+          if (key === 'tools' && data && data.ok && !data.toolsJson) {
+            call('tools', undefined, L)
+              .then(function (j) {
+                if (j && j.ok) {
+                  var nd = Object.assign({}, data)
+                  nd.toolsJson = j.json
+                  nd.savedTools = j.saved
+                  setData(nd)
+                }
+              })
+              .catch(function () {})
+          }
+          if (key === 'raw' && !rawText) {
+            setRawBusy(true)
+            call('raw', undefined, L)
+              .then(function (j) {
+                if (j && j.ok) setRawText(j.json)
+                else setRawText('')
+              })
+              .catch(function () { setRawText('') })
+              .then(function () { setRawBusy(false) })
+          }
+        }
+      }
+      var isOpen = function (key) { return Boolean(open[key]) }
+
+      var refresh = useCallback(function () {
+        setBusy(true)
+        call('inspect', undefined, L)
+          .then(function (j) { setData(j) })
+          .catch(function (e) { setData({ ok: false, reason: String(e.message || e) }) })
+          .then(function () { setBusy(false) })
+      }, [L])
+
+      useEffect(function () { refresh() }, [refresh, p.refreshKey, p.tier])
+
+      // 来源徽标的颜色
+      var tagColor = function (from) {
+        if (from === 'sashimi') return '#4f8cff'
+        if (from === 'preset') return '#febc2e'
+        if (from === 'harness') return '#8b8b8b'
+        if (from === 'tool') return '#28c840'
+        return '#6b6b6b'
+      }
+      var tagName = function (from) {
+        if (from === 'sashimi') return L.reqFromSashimi
+        if (from === 'preset') return L.reqFromPreset
+        if (from === 'harness') return L.reqFromHarness
+        if (from === 'tool') return L.reqFromTool
+        return L.reqFromOther
+      }
+      // 消息来源的颜色：你=蓝，DSH注入=灰，记忆=紫，工具=绿
+      var msgColor = function (origin) {
+        if (origin === 'you') return '#4f8cff'
+        if (origin === 'memory') return '#a06cff'
+        if (origin === 'tool') return '#28c840'
+        if (origin === 'assistant') return '#8b8b8b'
+        return '#6b6b6b'
+      }
+      var msgLabel = function (m) {
+        if (m.origin === 'you') return L.msgYou
+        if (m.origin === 'memory') return L.msgMemory
+        if (m.origin === 'dsh-reminder') return L.msgReminder
+        if (m.origin === 'dsh-time') return L.msgTime
+        if (m.origin === 'dsh-spine') return L.msgSpine
+        if (m.origin === 'dsh-instructions') return L.msgInstructions
+        if (m.origin === 'dsh-runtime') return L.msgRuntime
+        if (m.origin === 'dsh-skills') return L.msgSkills
+        if (m.origin === 'tool') return L.msgTool
+        if (m.origin === 'assistant') return L.msgAssistant
+        if (m.origin === 'developer') return L.msgDeveloper
+        return L.reqFromOther
+      }
+      var kb = function (b) { return (b / 1024).toFixed(1) }
+
+      // 折叠块：统一的标题行 + 展开区
+      var Fold = function (props) {
+        var on = isOpen(props.k)
+        return h('div', { style: { borderTop: '1px solid rgba(255,255,255,0.06)' } },
+          h('div', {
+            style: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', cursor: 'pointer', userSelect: 'none' },
+            onClick: function () { toggle(props.k) },
+          },
+            h('span', { style: { opacity: 0.5, width: 12, flex: '0 0 auto' } }, on ? '▾' : '▸'),
+            h('span', { style: { fontWeight: 600, fontSize: 12 } }, props.title),
+            h('span', { style: Object.assign({}, S.dim, { fontSize: 12 }) }, props.meta || ''),
+            h('span', { style: S.grow }),
+            props.right || null,
+          ),
+          on ? h('div', { style: { paddingBottom: 8 } }, props.children) : null,
+        )
+      }
+
+      var Pre = function (props) {
+        return h('div', {
+          style: {
+            maxHeight: props.max || 420, overflowY: 'auto', marginTop: 4,
+            padding: 10, background: 'rgba(0,0,0,0.28)', borderRadius: 4,
+            fontFamily: 'ui-monospace, monospace', fontSize: 11,
+            whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55,
+          },
+        }, props.text)
+      }
+
+      return h(
+        'div',
+        { style: S.card },
+        h('div', { style: S.cardHead },
+          h('div', { style: S.cardTitle }, L.reqTitle),
+          h(Btn, { S: S, onClick: refresh, disabled: busy }, busy ? L.inspectBusy : L.refresh),
+        ),
+        h('div', { style: Object.assign({}, S.cardBody, { paddingTop: 8 }) },
+          h('div', { style: Object.assign({}, S.dim, { marginBottom: 8 }) }, L.reqSub),
+
+          !data ? h('div', { style: S.dim }, L.inspectBusy) : null,
+          data && !data.ok ? h('div', { style: { color: '#ff5f57', fontSize: 12 } }, L.inspectWhy(data.reason || 'unknown')) : null,
+
+          data && data.ok ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+
+            // ── 请求头 ──
             (function () {
-              var groups = [
-                { id: 'config', title: L.filesConfig, items: (paths || []).filter(function (x) { return x.group === 'config' }) },
-                { id: 'contract', title: L.filesContract, items: (paths || []).filter(function (x) { return x.group === 'contract' }) },
-              ]
-              return groups.map(function (g) {
-                if (!g.items.length) return null
-                return h('div', { key: g.id, style: S.pathGroup },
-                  h('div', { style: S.pathGroupTitle }, g.title),
-                  g.items.map(function (it) {
-                    return h(
-                      'div',
-                      { key: it.key, style: S.pathRow },
-                      h('div', { style: S.pathNameBox },
-                        h('div', { style: S.pathLabel }, (p.lang === 'zh' ? it.labelZh : it.label) || it.label),
-                        h('div', { style: S.pathNote }, (p.lang === 'zh' ? it.note : it.noteEn) || ''),
+              var c = data.config || {}
+              var ct = data.context || {}
+              if (!c.provider && !c.model) return null
+              return h('div', { style: { fontSize: 12, lineHeight: 1.75, marginBottom: 6 } },
+                h('div', { style: { fontFamily: 'ui-monospace, monospace' } },
+                  L.reqMeta(c.provider || '?', c.model || '?', c.maxTokens || '?')),
+                c.reasoningEffort ? h('div', { style: S.dim }, L.reqEffort(c.reasoningEffort)) : null,
+                ct.contextWindow ? h('div', { style: S.dim }, L.reqContext(ct.contextWindow)) : null,
+                h('div', { style: S.dim }, L.reqSnaps(data.snapshots, data.seq)),
+              )
+            })(),
+
+            // ── 用户说的那句话（单独高亮，回答「hello 在哪」）──
+            data.userSaid
+              ? h('div', {
+                  style: {
+                    margin: '4px 0 8px', padding: '8px 10px', borderRadius: 5,
+                    background: 'rgba(79,140,255,0.10)', borderLeft: '3px solid #4f8cff',
+                  },
+                },
+                  h('div', { style: { fontSize: 11, opacity: 0.7, marginBottom: 3 } }, L.reqYouSaid),
+                  h('div', { style: { fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 160, overflowY: 'auto' } },
+                    data.userSaid.length > 600 ? data.userSaid.slice(0, 600) + ' …' : data.userSaid),
+                )
+              : null,
+
+            // ── system（可展开全文）──
+            h(Fold, {
+              S: S, k: 'sys', title: L.reqSysBlock,
+              meta: L.inspectOk(data.chars) + (data.hasPersona && data.hasAnchor ? ' · ' + L.effLive : ' · ' + L.inspectMiss),
+              right: h('span', {
+                style: { fontSize: 11, color: data.hasPersona && data.hasAnchor ? '#28c840' : '#ff5f57', fontWeight: 600 },
+              }, data.hasPersona && data.hasAnchor ? '● ' + L.effLive : '○ ' + L.inspectMiss),
+            },
+              // 分层组成（来自运行时钩子，最精确）。每条都能点开看全文。
+              (function () {
+                var secs = data.sections || []
+                if (!secs.length) return h('div', { style: S.dim }, L.reqNoSections)
+                return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 8 } },
+                  secs.map(function (s, i) {
+                    var k = 'sec' + i
+                    var on = isOpen(k)
+                    var total = (s.full || s.head || '').length
+                    return h('div', {
+                      key: k,
+                      style: {
+                        borderRadius: 3,
+                        background: s.from === 'sashimi' ? 'rgba(79,140,255,0.10)' : 'rgba(255,255,255,0.025)',
+                        borderLeft: '2px solid ' + tagColor(s.from),
+                      },
+                    },
+                      h('div', {
+                        style: { display: 'flex', alignItems: 'baseline', gap: 7, padding: '3px 8px', cursor: 'pointer', fontSize: 11 },
+                        onClick: function () { toggle(k) },
+                      },
+                        h('span', { style: { opacity: 0.4, width: 10, flex: '0 0 auto' } }, on ? '▾' : '▸'),
+                        h('span', { style: { color: tagColor(s.from), fontWeight: 600, flex: '0 0 auto', minWidth: 50 } }, tagName(s.from)),
+                        h('span', { style: { fontFamily: 'ui-monospace, monospace', flex: '0 0 auto', opacity: 0.8 } }, s.name),
+                        h('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: 0.45 } },
+                          on ? '' : String(s.head || '').replace(/\s+/g, ' ').slice(0, 56)),
+                        s.truncated ? h('span', { style: { color: '#febc2e', flex: '0 0 auto', fontSize: 10 } }, L.reqTruncated) : null,
+                        h('span', { style: { flex: '0 0 auto', opacity: 0.5, fontFamily: 'ui-monospace, monospace' } }, s.bytes + 'B'),
                       ),
-                      h('span', { style: S.filePath, title: it.path }, it.path),
-                      h('span', { style: it.exists ? S.fileOk : S.fileMiss }, it.exists ? '' : '·'),
-                      h(Btn, { S: S, onClick: function () { reveal(it.key) } }, L.openFolder),
+                      on
+                        ? h('div', { style: { padding: '0 8px 6px' } },
+                            // 来源指向哪个文件，摊开来看得清楚
+                            h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 3 }) },
+                              L.reqSectionFrom(s.origin || '')),
+                            h(Pre, { text: s.full || s.head || '', max: 480 }),
+                          )
+                        : null,
                     )
                   }),
                 )
+              })(),
+              h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 2 }) }, L.reqSysFull),
+              h(Pre, { text: data.text || '', max: 360 }),
+            ),
+
+            // ── 本轮消息序列（hello 在这里），按轮次分组 ──
+            (function () {
+              var all = data.messages || []
+              // 消息可能上千条（工具结果占绝大多数）。默认只看「有信息量的」：
+              // system、你打的、DSH 注入的；工具与回复折叠成计数。
+              var onlyKey = open.msgFilter !== false
+              var shown = onlyKey
+                ? all.filter(function (m) {
+                    return m.origin !== 'tool' && m.origin !== 'assistant'
+                  })
+                : all
+              var hidden = all.length - shown.length
+
+              // 按 turn 分组。system 单独一节，其余按轮。
+              var groups = []
+              var byTurn = {}
+              shown.forEach(function (m) {
+                var t = m.turn || 0
+                if (!byTurn[t]) {
+                  byTurn[t] = { turn: t, msgs: [], bytes: 0 }
+                  groups.push(byTurn[t])
+                }
+                byTurn[t].msgs.push(m)
+                byTurn[t].bytes += m.bytes
               })
+              groups.sort(function (a, b) { return a.turn - b.turn })
+
+              return h(Fold, {
+                S: S, k: 'msgs', title: L.reqMessages,
+                meta: L.reqMsgCount(all.length) + (groups.length > 1 ? ' · ' + L.reqTurnCount(groups.length) : ''),
+                right: h(Btn, {
+                  S: S,
+                  onClick: function (e) {
+                    if (e && e.stopPropagation) e.stopPropagation()
+                    var next = Object.assign({}, open)
+                    next.msgFilter = !onlyKey
+                    setOpen(next)
+                  },
+                }, onlyKey ? L.reqMsgAll : L.reqMsgKeyOnly),
+              },
+                h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 6 }) }, L.reqMsgHint),
+                hidden > 0
+                  ? h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 6 }) },
+                      L.reqMsgHidden(hidden))
+                  : null,
+                h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 520, overflowY: 'auto' } },
+                  groups.map(function (g) {
+                    var gk = 'turn' + g.turn
+                    var gon = open[gk] !== false
+                    var label = g.turn === 0 ? L.reqTurnSystem : L.reqTurnN(g.turn)
+                    return h('div', { key: gk },
+                      // 轮次标题（可折叠）
+                      h('div', {
+                        style: {
+                          display: 'flex', alignItems: 'baseline', gap: 8, cursor: 'pointer',
+                          padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.07)',
+                          marginBottom: 3, userSelect: 'none',
+                        },
+                        onClick: function () {
+                          var next = Object.assign({}, open)
+                          next[gk] = gon ? false : true
+                          setOpen(next)
+                        },
+                      },
+                        h('span', { style: { opacity: 0.45, width: 10 } }, gon ? '▾' : '▸'),
+                        h('span', { style: { fontWeight: 600, fontSize: 11, opacity: 0.9 } }, label),
+                        h('span', { style: Object.assign({}, S.dim, { fontSize: 11 }) },
+                          L.reqTurnMeta(g.msgs.length, (g.bytes / 1024).toFixed(1))),
+                      ),
+                      gon
+                        ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } },
+                            g.msgs.map(function (m) {
+                              var k = 'm' + m.i
+                              var on = isOpen(k)
+                              var mine = m.origin === 'you'
+                              return h('div', {
+                                key: k,
+                                style: {
+                                  borderRadius: 3,
+                                  background: mine ? 'rgba(79,140,255,0.10)' : 'rgba(255,255,255,0.025)',
+                                  borderLeft: '2px solid ' + msgColor(m.origin),
+                                },
+                              },
+                                h('div', {
+                                  style: { display: 'flex', alignItems: 'baseline', gap: 7, padding: '3px 8px', cursor: 'pointer', fontSize: 11 },
+                                  onClick: function () { toggle(k) },
+                                },
+                                  h('span', { style: { opacity: 0.4, width: 10, flex: '0 0 auto' } }, on ? '▾' : '▸'),
+                                  h('span', { style: { opacity: 0.45, flex: '0 0 auto', minWidth: 22, fontFamily: 'ui-monospace, monospace' } }, '#' + m.i),
+                                  h('span', { style: { color: msgColor(m.origin), fontWeight: 600, flex: '0 0 auto', minWidth: 56 } }, msgLabel(m)),
+                                  m.step ? h('span', { style: { opacity: 0.35, flex: '0 0 auto', fontSize: 10 } }, 's' + m.step) : null,
+                                  h('span', { style: { opacity: 0.45, flex: '0 0 auto', fontFamily: 'ui-monospace, monospace' } }, m.role),
+                                  h('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: 0.55 } },
+                                    String(m.head || '').replace(/\s+/g, ' ').slice(0, 56)),
+                                  h('span', { style: { opacity: 0.4, flex: '0 0 auto', fontFamily: 'ui-monospace, monospace' } }, m.bytes + 'B'),
+                                ),
+                                on ? h('div', { style: { padding: '0 8px 6px' } },
+                                  (m.attachments || []).length
+                                    ? h('div', { style: Object.assign({}, S.dim, { fontSize: 11 }) }, (m.attachments || []).join(' · '))
+                                    : null,
+                                  h(Pre, { text: m.text || '', max: 320 }),
+                                ) : null,
+                              )
+                            }),
+                          )
+                        : null,
+                    )
+                  }),
+                ),
+              )
             })(),
-            paths ? null : h('div', { style: S.dim }, L.loading),
-          ),
+
+            // ── 工具 ──
+            data.toolCount
+              ? h(Fold, {
+                  S: S, k: 'tools', title: L.reqTools,
+                  meta: L.reqToolsLine(data.toolCount, kb(data.toolBytes)),
+                },
+                  data.toolsJson
+                    ? h('div', null,
+                        h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 2 }) },
+                          L.reqToolsNames(data.toolCount) + ' · ' + (data.toolNames || []).slice(0, 8).join(', ') + ((data.toolNames || []).length > 8 ? ' …' : '')),
+                        h(Pre, { text: data.toolsJson, max: 420 }),
+                        data.savedTools ? h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginTop: 4 }) }, L.inspectSaved(data.savedTools)) : null,
+                      )
+                    : h('div', { style: S.dim }, L.reqToolsLoad),
+                )
+              : null,
+
+            // ── 原始请求（程序员看的那种）──
+            h(Fold, {
+              S: S, k: 'raw', title: L.reqRaw,
+              meta: data.rawBytes ? L.reqRawMeta((data.rawBytes / 1024).toFixed(1)) : '',
+            },
+              h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginBottom: 2 }) }, L.reqRawHint),
+              rawText
+                ? h(Pre, { text: rawText, max: 560 })
+                : h('div', { style: S.dim }, L.reqLoading),
+              data.savedRaw ? h('div', { style: Object.assign({}, S.dim, { fontSize: 11, marginTop: 4 }) }, L.inspectSaved(data.savedRaw)) : null,
+            ),
+          ) : null,
+        ),
+      )
+    }
+
+    /**
+     * 文件目录树。
+     *
+     * 用等宽字体 + 树形前缀画出来，不做真文件浏览器 —— 只列插件关心的位置。
+     * 整行可点（悬停高亮），点一下打开所在目录。
+     */
+    function FileTree(p) {
+      var S = p.S
+      var L = p.L
+      var stState = useState(null)
+      var data = stState[0]
+      var setData = stState[1]
+      /** 鼠标停在哪一行，用来做悬停反馈。 */
+      var hoverState = useState('')
+      var hover = hoverState[0]
+      var setHover = hoverState[1]
+
+      useEffect(function () {
+        call('tree', undefined, L)
+          .then(function (j) { setData(j) })
+          .catch(function () {})
+      }, [L])
+
+      var mono = { fontFamily: 'ui-monospace, monospace', fontSize: 12, lineHeight: 1.75 }
+
+      return h(
+        'div',
+        { style: S.card },
+        h('div', { style: S.cardHead },
+          h('div', { style: S.cardTitle }, L.treeTitle),
+          h('div', { style: Object.assign({}, S.dim, { fontSize: 11 }) }, L.treeHint),
+        ),
+        h('div', { style: Object.assign({}, S.cardBody, { paddingTop: 10 }) },
+          !data ? h('div', { style: S.dim }, L.loading) : null,
+          data
+            ? h('div', { style: mono },
+                (data.items || []).map(function (grp, gi) {
+                  var last = gi === data.items.length - 1
+                  return h('div', { key: grp.group, style: { marginBottom: last ? 0 : 10 } },
+                    h('div', { style: { opacity: 0.6 } }, (last ? '└── ' : '├── ') + grp.label + '/'),
+                    (grp.nodes || []).map(function (n, ni) {
+                      var lastNode = ni === grp.nodes.length - 1
+                      var pad = last ? '    ' : '│   '
+                      var on = hover === n.path
+                      return h('div', {
+                        key: n.path,
+                        title: n.path + '\n' + L.treeClickHint,
+                        style: {
+                          display: 'flex', alignItems: 'baseline', gap: 6,
+                          cursor: 'pointer',
+                          // 悬停整行高亮 + 左侧亮条，给点击一个明确的「我在这里」反馈
+                          background: on ? 'rgba(79,140,255,0.13)' : 'transparent',
+                          borderLeft: '2px solid ' + (on ? '#4f8cff' : 'transparent'),
+                          paddingLeft: 4, marginLeft: -6,
+                          borderRadius: 3,
+                          transition: 'background 90ms linear',
+                        },
+                        onMouseEnter: function () { setHover(n.path) },
+                        onMouseLeave: function () { setHover('') },
+                        onClick: function () { p.onReveal(n.path) },
+                      },
+                        h('span', { style: { whiteSpace: 'pre', opacity: 0.5 } },
+                          pad + (lastNode ? '└── ' : '├── ') + n.name + (n.kind === 'dir' ? '/' : '')),
+                        n.bytes !== undefined
+                          ? h('span', { style: { opacity: 0.45, flex: '0 0 auto' } }, String(n.bytes) + 'B')
+                          : null,
+                        h('span', { style: { flex: 1 } }),
+                        !n.exists ? h('span', { style: { color: '#ff5f57', flex: '0 0 auto' } }, '✗') : null,
+                        // 悬停时才显示「打开」，平时留白，不抢视线
+                        h('span', {
+                          style: {
+                            flex: '0 0 auto', opacity: on ? 0.9 : 0,
+                            color: '#4f8cff', fontSize: 11,
+                            transition: 'opacity 90ms linear',
+                          },
+                        }, L.treeOpen + ' →'),
+                      )
+                    }),
+                  )
+                }),
+              )
+            : null,
         ),
       )
     }
@@ -1763,10 +2515,22 @@ window.__ModuleLoader__.load({
     // ── 参数页辅助 ────────────────────────────────────────────────────────
 
     /** 已提交到文件的值：判断「是否改过」的基准。 */
+    /**
+     * 「已提交」的基准值，用于脏检查。
+     *
+     * 模型三项必须用 st.model（盘上受管块的真实值），不能用 st.config ——
+     * 后者是插件自己的 Schema 默认值，永远是空串。用它当基准的话，
+     * 一打开面板就会因为「空 vs 有值」而显示成「未保存」。
+     */
     function committedOf(st) {
       if (!st || !st.config) return null
       var out = {}
       for (var k in st.config) out[k] = st.config[k]
+      if (st.model) {
+        out.modelProvider = st.model.provider || ''
+        out.modelName = st.model.model || ''
+        out.modelReasoningEffort = st.model.reasoningEffort || ''
+      }
       return out
     }
 
@@ -1864,8 +2628,53 @@ window.__ModuleLoader__.load({
       var diffState = useState(null)
       var diff = diffState[0]
       var setDiff = diffState[1]
+      /** 模型下拉框的选项：provider / 各 provider 的模型 / effort。 */
+      var choicesState = useState(null)
+      var choices = choicesState[0]
+      var setChoices = choicesState[1]
 
-      var base = draft || (st ? st.config : {})
+      /** 拉模型清单。`provider` 非空时额外拉该 provider 的模型。 */
+      var loadChoices = useCallback(function (provider) {
+        var q = 'models' + (provider ? '?provider=' + encodeURIComponent(provider) : '')
+        call(q, undefined, L)
+          .then(function (j) { setChoices(j) })
+          .catch(function () { /* 拿不到就保持文本框兜底 */ })
+      }, [L])
+
+      // 首次挂载拉一次（含当前 provider 的模型）
+      useEffect(function () {
+        loadChoices(String((st && st.model ? st.model.provider : '') || ''))
+      }, [loadChoices, st && st.model ? st.model.provider : ''])
+
+      /** 换了 provider：把 model 清空，再拉新 provider 的清单。 */
+      function onProviderChange(nextProvider) {
+        var next = Object.assign({}, draft || (st ? st.config : {}))
+        next.modelProvider = nextProvider
+        next.modelName = ''
+        next.modelReasoningEffort = ''
+        setDraft(next)
+        setMsg(null)
+        loadChoices(nextProvider)
+      }
+
+      /** 换了 model：重新拉一次，让 effortsByModel 覆盖到新模型。 */
+      function onModelChange(nextModel) {
+        var prov = String((draft || (st ? st.config : {})).modelProvider || '')
+        if (!prov || !nextModel) return
+        loadChoices(prov)
+      }
+
+      // base 优先用盘上真实值（st.model），它才是受管块里 agent-default-model 的内容；
+      // st.config 是插件自己的 Schema 默认值，模型三项通常是空的。
+      var base = draft || (function () {
+        var c = Object.assign({}, st ? st.config : {})
+        if (st && st.model) {
+          c.modelProvider = st.model.provider || c.modelProvider
+          c.modelName = st.model.model || c.modelName
+          c.modelReasoningEffort = st.model.reasoningEffort || c.modelReasoningEffort
+        }
+        return c
+      })()
       var committed = committedOf(st)
       var changed = draft !== null && FIELDS.some(function (f) {
         return !sameValue(base[f.k], committed ? committed[f.k] : base[f.k])
@@ -1943,6 +2752,126 @@ window.__ModuleLoader__.load({
               f.options.map(function (o) {
                 return h('option', { key: o, value: o }, o)
               }),
+            )
+          } else if (f.kind === 'providerSelect') {
+            // provider：从宿主注册的清单里选；清单外可切「自定义」手填
+            //
+            // 注意用 choices（组件级 state），不是 p.choices ——
+            // 这里的 p 是 TuneTab 的 props，而 `f` 才是字段定义，
+            // 之前误写成 p.choices 时它永远是 undefined，下拉只剩「自定义」一项。
+            var provs = (choices && choices.providers) || []
+            var customProv = provs.length > 0 && !provs.some(function (x) { return x.id === String(val || '') })
+            control = h(
+              'div',
+              { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+              h(
+                'select',
+                {
+                  style: Object.assign({}, S.select, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+                  value: customProv ? '__custom__' : String(val == null ? '' : val),
+                  onChange: function (e) {
+                    var v = e.target.value
+                    if (v === '__custom__') {
+                      // 切到自定义时保留现值的「非清单」形态，用户再改
+                      set(f.k, String(val || ''))
+                    } else {
+                      set(f.k, v)
+                      // 换 provider：把 model 清空，让下面重新按新 provider 拉清单
+                      if (p.onProviderChange) p.onProviderChange(v)
+                    }
+                  },
+                },
+                provs.length === 0
+                  ? h('option', { value: '__custom__' }, L.modelCustom)
+                  : null,
+                provs.map(function (x) {
+                  return h('option', { key: x.id, value: x.id }, x.name === x.id ? x.id : x.name + ' · ' + x.id)
+                }),
+                h('option', { value: '__custom__' }, L.modelCustom),
+              ),
+              customProv || provs.length === 0
+                ? h('input', {
+                    style: Object.assign({}, S.input, { width: 240, fontFamily: UI_FONT }),
+                    type: 'text',
+                    placeholder: L.modelProviderPlaceholder,
+                    value: String(val == null ? '' : val),
+                    onChange: function (e) { set(f.k, e.target.value) },
+                  })
+                : null,
+              h('div', { style: Object.assign({}, S.dim, { fontSize: 11 }) },
+                provs.length > 1
+                  ? L.modelProviderHint(provs.length)
+                  : L.modelProviderEmpty),
+            )
+          } else if (f.kind === 'modelSelect') {
+            // model：按当前 provider 取清单
+            var provNow = String((base.modelProvider || ''))
+            var ms = (choices && choices.models && choices.models[provNow]) || []
+            var customModel = ms.length > 0 && !ms.some(function (x) { return x.id === String(val || '') })
+            control = h(
+              'div',
+              { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+              h(
+                'select',
+                {
+                  style: Object.assign({}, S.select, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+                  value: customModel ? '__custom__' : String(val == null ? '' : val),
+                  onChange: function (e) {
+                    var v = e.target.value
+                    if (v !== '__custom__') set(f.k, v)
+                    // 换模型后 effort 清单可能不同（不同模型支持的档位不一样）
+                    if (p.onModelChange) p.onModelChange(v)
+                  },
+                },
+                ms.length === 0
+                  ? h('option', { value: '__custom__' }, L.modelPickProvider)
+                  : null,
+                ms.map(function (x) {
+                  return h('option', { key: x.id, value: x.id },
+                    x.name === x.id ? x.id : x.name + ' · ' + x.id)
+                }),
+                h('option', { value: '__custom__' }, L.modelCustom),
+              ),
+              customModel || ms.length === 0
+                ? h('input', {
+                    style: Object.assign({}, S.input, { width: 260, fontFamily: UI_FONT }),
+                    type: 'text',
+                    placeholder: L.modelNamePlaceholder,
+                    value: String(val == null ? '' : val),
+                    onChange: function (e) { set(f.k, e.target.value) },
+                  })
+                : null,
+            )
+          } else if (f.kind === 'effortSelect') {
+            // effort：优先用宿主给出的「该模型真实支持的」清单。
+            // 宿主没给（通道不支持 / 解析失败）才退回内置候选。
+            var curEff = String(val == null ? '' : val)
+            var provSel = String(base.modelProvider || '')
+            var modelSel = String(base.modelName || '')
+            var exact = choices && choices.effortsByModel
+              ? choices.effortsByModel[provSel + '/' + modelSel]
+              : null
+            var allEff = (exact && exact.length ? exact : ((choices && choices.efforts) || [])).slice()
+            // 当前值不在清单里也要保留一项，否则选中状态会掉
+            if (curEff && allEff.indexOf(curEff) === -1) allEff.push(curEff)
+            var hasExact = Boolean(exact && exact.length)
+            control = h(
+              'div',
+              { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+              h(
+                'select',
+                {
+                  style: Object.assign({}, S.select, dirty ? { borderColor: 'var(--dsw-alias-state-warn-primary)' } : null),
+                  value: curEff,
+                  onChange: function (e) { set(f.k, e.target.value) },
+                },
+                h('option', { value: '' }, L.modelEffortDefault),
+                allEff.map(function (o) {
+                  return h('option', { key: o, value: o }, o)
+                }),
+              ),
+              h('div', { style: Object.assign({}, S.dim, { fontSize: 11 }) },
+                hasExact ? L.modelEffortFromHost : L.modelEffortFallback),
             )
           } else if (f.kind === 'toggle') {
             control = h(Switch, { S: S, on: Boolean(val), onChange: function (v) { set(f.k, v) } })
@@ -2411,6 +3340,10 @@ window.__ModuleLoader__.load({
       var msgState = useState(null)
       var msg = msgState[0]
       var setMsg = msgState[1]
+      // 应用/切预设/回滚之后递增，让「真实请求」卡重新拉一遍数据。
+      var rkState = useState(0)
+      var refreshKey = rkState[0]
+      var bumpRefresh = rkState[1]
 
       var refresh = useCallback(function () {
         setBusy(true)
@@ -2437,6 +3370,30 @@ window.__ModuleLoader__.load({
         [refresh],
       )
 
+      /**
+       * 切回这个页面时重新拉一次状态。
+       *
+       * 装配发生在模型请求路径上，面板开着不动的时候 state 不会自己更新。
+       * 之前的表现就是：DSH 重启过、钩子跑了十几次，面板还停在重启前的
+       * 那条 trace 上，显示「已写入·尚未生效」，而 API 明明是 live。
+       *
+       * 面板是侧栏里的一个 iframe/webview，切标签页时 visibilitychange 会触发。
+       */
+      useEffect(
+        function () {
+          function onVisible() {
+            if (!document.hidden) refresh()
+          }
+          document.addEventListener('visibilitychange', onVisible)
+          window.addEventListener('focus', onVisible)
+          return function () {
+            document.removeEventListener('visibilitychange', onVisible)
+            window.removeEventListener('focus', onVisible)
+          }
+        },
+        [refresh],
+      )
+
       function switchLang(next) {
         setLang(next)
         try {
@@ -2451,6 +3408,7 @@ window.__ModuleLoader__.load({
           postJSON('apply', {}, L)
             .then(function (j) {
               setMsg({ tone: 'success', text: L.appliedMsg(Math.round(j.afterBytes / 1024)) })
+              bumpRefresh(function (n) { return n + 1 })
               return refresh()
             })
             .catch(function (e) {
@@ -2469,6 +3427,7 @@ window.__ModuleLoader__.load({
               tone: j.changed ? 'success' : 'info',
               text: j.changed ? L.reverted : lang === 'zh' ? '当前没有受管块' : 'No managed block present',
             })
+            bumpRefresh(function (n) { return n + 1 })
             return refresh()
           })
           .catch(function (e) {
@@ -2544,9 +3503,9 @@ window.__ModuleLoader__.load({
       info.entries = st.entries != null ? st.entries : '-'
 
       var body = null
-      if (tab === 0) body = h(Overview, { st: st, S: S, L: L, lang: lang, tier: tier, preset: presetId, presetName: presetName, onSwitch: doSwitch, switching: acting, onGoto: setTab })
-      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onSaved: refresh, onPresetChanged: refresh })
-      else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: refresh })
+      if (tab === 0) body = h(Overview, { st: st, S: S, L: L, lang: lang, tier: tier, preset: presetId, presetName: presetName, onSwitch: doSwitch, switching: acting, onGoto: setTab, refreshKey: refreshKey, onRefresh: refresh })
+      else if (tab === 1) body = h(ContractTab, { st: st, S: S, L: L, lang: lang, preset: presetId, onSaved: function () { bumpRefresh(function (n) { return n + 1 }); return refresh() }, onPresetChanged: function () { bumpRefresh(function (n) { return n + 1 }); return refresh() } })
+      else body = h(TuneTab, { st: st, S: S, L: L, lang: lang, onApplied: function () { bumpRefresh(function (n) { return n + 1 }); return refresh() } })
 
       return h(
         'div',
@@ -2604,3 +3563,24 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
